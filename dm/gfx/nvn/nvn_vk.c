@@ -8148,7 +8148,7 @@ static int fsr_draw(VkCommandBuffer cb, VkImageView sv, uint32_t tw, uint32_t th
 //   log says every 10 s how much of the picture it held steady and where (steady_log): the spots to look at for the bug behind the flicker
 #include "overlay/steady_spv.h"
 extern volatile int dm_steady;   // (gfx_state.c) -1 not read yet, 0 off, 1 on; the in-game menu sets it
-static int steady_on(void) { int v = dm_steady; if (v >= 0) return v; const char *e = getenv("DM_STEADY"); v = e && *e ? (!strcmp(e, "on") || !strcmp(e, "1")) : g_gpuid.arm_rel != 0; dm_steady = v; return v; }   // (X6 Native: on by default on Arm's own driver; DM_STEADY=off turns it off)
+static int steady_on(void) { int v = dm_steady; if (v >= 0) return v; const char *e = getenv("DM_STEADY"); v = e && *e ? (!strcmp(e, "on") || !strcmp(e, "1")) : 0; dm_steady = v; return v; }   // (X6 Native: on by default on Arm's own driver; DM_STEADY=off turns it off)
 static struct { VkDescriptorSetLayout dsl; VkPipelineLayout pl; VkPipeline pipe; VkFormat fmt; int failed, count, laid, next, have;
     VkImage img[3]; VkImageView view[3]; vmalloc_t mem[3]; uint32_t w, h; VkFormat ifmt;
     VkBuffer buf; vmalloc_t bmem; volatile uint32_t *tile; uint32_t seen[64]; uint64_t t_log, frames, samples; } ST;

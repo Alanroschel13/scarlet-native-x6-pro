@@ -150,9 +150,9 @@ static VkFramebuffer sc_fb(VkImageView v, VkRenderPass rp, VkExtent2D ext) {
 extern volatile int dm_steady __attribute__((weak));   // (gfx_state.c; android_main.c sets it from the menu)
 static int steady_on(void) {
     if (&dm_steady && dm_steady >= 0) return dm_steady;
-    // X6 Native: on by default on Arm's own Mali driver (spots that flickered every frame on a POCO X6 Pro); DM_STEADY=off (the menu's Off) turns it off
-    const char *e = getenv("DM_STEADY"); int v = e && *e ? (!strcmp(e, "on") || !strcmp(e, "1")) : nr_arm_driver();
-    if (v && !(e && *e)) NLOG("Steady picture: on by default on Arm's own driver (DM_STEADY=off turns it off)");
+    // Scarlet Native X6 Pro: off by default again (X6 Native had it on with Arm's driver). Scarlet / Violet draw 720p here, and Steady picture forces the sharp
+    //   upscaler over SGSR for the 720p -> 1080p step (build-2: "upscaler sharp with Steady picture", a blocky picture). DM_STEADY=on (the menu's On) turns it on
+    const char *e = getenv("DM_STEADY"); int v = e && *e ? (!strcmp(e, "on") || !strcmp(e, "1")) : 0;
     if (&dm_steady) dm_steady = v; return v;
 }
 static struct { VkDescriptorSetLayout dsl; VkDescriptorPool dp; VkDescriptorSet ds[NSETS]; VkPipelineLayout pl; int failed, count, laid, next, have;

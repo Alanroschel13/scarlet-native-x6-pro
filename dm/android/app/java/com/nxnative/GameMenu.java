@@ -348,7 +348,7 @@ public final class GameMenu {
         note(a, t(a, "Easier on the eyes if flickering edges bother you. While it is on, it takes the place of the sharpening."));
         // Steady picture (DM_STEADY, overlay/steady.frag; nvn_vk.c / nr_scale.c steady_*): a spot that swaps between two looks every frame is shown as their average, and
         //   the log notes where (for the bug behind it). Live
-        choice(a, "DM_STEADY", t(a, "Steady picture"), new String[][] { { "", "Auto", "Auto: on with Arm's own Mali driver, off elsewhere" }, { "off", t(a, "Off"), t(a, "Off: every frame as the game draws it") }, { "on", t(a, "On"), t(a, "On: spots that flicker every frame are held steady") } });
+        choice(a, "DM_STEADY", t(a, "Steady picture"), new String[][] { { "", "Auto", "Auto: off (Scarlet Native X6 Pro: the SGSR upscaler instead)" }, { "off", t(a, "Off"), t(a, "Off: every frame as the game draws it") }, { "on", t(a, "On"), t(a, "On: spots that flicker every frame are held steady") } });
         note(a, t(a, "For spots that flicker every frame (a shadow, a light or a texture that comes and goes): they are shown steady, and the log notes where they were, for bug reports. A little more work for the GPU."));
         // the picture's colour, graded in the upscaler's last shader (nvn_vk.c color_mode): live
         choice(a, "DM_COLOR", t(a, "Colour"), new String[][] { { "", t(a, "Natural"), t(a, "Natural: the colours as the game draws them") },
@@ -1286,7 +1286,7 @@ public final class GameMenu {
             choice(a, "DM_GR_LAYERED", "Reflexos (cubos)", new String[][] { { "", "Auto", "Auto: juntos no Dimensity 8300 / 8350 (de ~158 para ~68 passes por quadro fora de casa)" },
                 { "0", "Separados", "Separados: como no Galar Native original, cada face em um passe (use se reflexos, água ou metal ficarem estranhos)" },
                 { "1", "Juntos", "Juntos: as 6 faces de cada nível num passe só. Mais fps fora de casa" } });
-            choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Off", "Off: sem medição" },
+            choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: ligado no Dimensity 8300 / 8350 nesta fase de testes do Scarlet" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
             choice(a, "DM_NR_RENDERPASS", "Modo de passes", new String[][] { { "", "Auto", "Auto: dynamic rendering (o padrão fora da Adreno)" },
                 { "1", "Render passes", "Render passes: o modo clássico do Vulkan; alguns drivers de GPU com tiles (Mali) otimizam melhor. Teste de fps fora de casa" } });

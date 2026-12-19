@@ -919,7 +919,9 @@ static void quality_tier(void) {
           //   DM_GR_CBFWD: 158 -> 68 passes, picture identical on PC). Outdoors the Mali's per-pass cost was the limit (~35 ms with narrow barriers).
           //   DM_GR_LAYERED=0 (menu: Testes X6 → Reflexos) turns it off
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_LAYERED", "1" };
-          if (n < 24) q[n++] = (struct qt_set){ "DM_GR_CBFWD", "1" }; } }
+          if (n < 24) q[n++] = (struct qt_set){ "DM_GR_CBFWD", "1" };
+          // Scarlet Native X6 Pro: each pass's GPU time in the log while the Scarlet tests run (nr_core.c DM_NR_PASSGPU); DM_NR_PASSGPU=0 (menu: Off) turns it off
+          if (n < 24) q[n++] = (struct qt_set){ "DM_NR_PASSGPU", "1" }; } }
     char set[640] = "", kept[640] = ""; size_t a = 0, b = 0;
     // the native renderer's automatic resolution, unless the player fixed one (DM_NR_RES_SCALE in env.txt, DM_RES_FIXED=1, or a percentage on the 3D render
     //   scale slider, DM_RES_CAP: held exactly). From 12-06 to 12-12 the slider was only auto's ceiling, and players found it did nothing (a phone with room
