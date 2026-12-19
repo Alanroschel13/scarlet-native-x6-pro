@@ -69,6 +69,12 @@
   - Nenhum corte mexe nos ~29 ms (texturas, precisão, 16 bits, render passes, sombras, gráficos low). **Suspeita nova: a GPU presa num clock baixo** (HyperOS / GED). O próximo build registra o clock.
 - **build-8:** a linha `[x6] clock da GPU:` sai junto com o diagnóstico, com os arquivos de clock e uso da GPU da MediaTek que o app consiga ler (GED, devfreq, gpufreqv2). Mostra "?" se nenhum for legível.
 
+- **Relatório do build-8 (Equilibrado):** o clock da GPU não pode ser lido (nenhum arquivo legível pelo app: "?").
+  - **Observação do usuário:** de frente para a praia dá 30 fps; virado para o penhasco/montanha cai para 20 fps.
+  - O log confirma. Praia: 22 ms nos passes. Penhasco: 34 ms. A diferença (~12 ms) está quase toda nos passes de 1920x1080 só de profundidade (colour 0, depth 129), os 13/14/15: 3,8 ms na praia e 12,5 ms no penhasco.
+  - O passe 14 tem 488 draws na praia (1,1 ms) e 443 no penhasco (7,3 ms). **O custo não segue o número de draws**: segue o que está perto da câmera (triângulos do LOD alto, ou fragmentos com discard ou escrita de profundidade).
+- **build-9:** o relatório de passes mostra os vértices de cada passe (milhares, média por submissão; desenhos indiretos marcados à parte). Serve para separar geometria de pixels nos passes de profundidade.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

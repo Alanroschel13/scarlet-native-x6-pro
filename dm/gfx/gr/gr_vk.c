@@ -522,7 +522,8 @@ int gr_vk_cb_is_primary(const gr_vk_cb *c);
 int gr_vk_cb_is_primary(const gr_vk_cb *c) { return c && c->prim; }   // (inline mode's stand-in: the frame's primary itself, nothing to end or run)
 void gr_vk_want_full(void) { if (gnarrow_on()) g_gbar = 1; }   // (after gr_vk_narrow_check said so and the pass ended)
 static void dc_forget(void);   // (the draw state cache, below gr_vk_draw)
-static uint64_t g_gr_draws, g_pass_draws0;   // (draws recorded, for the pass timings' counts)
+static uint64_t g_gr_draws, g_pass_draws0, g_gr_verts, g_pass_verts0, g_gr_ind, g_pass_ind0;   // (Scarlet Native X6 Pro: vertices and indirect draws per pass, nr_pass_ts_verts)
+   // (draws recorded, for the pass timings' counts)
 static int pass_begin_(const p_set_rt *rt, const p_clear_color *clears, int nclear, const p_clear_ds *cds);
 int gr_vk_pass_begin(const p_set_rt *rt, const p_clear_color *clears, int nclear, const p_clear_ds *cds) { int r = pass_begin_(rt, clears, nclear, cds); memset(&NX, 0, sizeof NX); return r; }   // (the op hint is for this begin only)
 static int half_drop_ds(void);   // (DM_GR_HALF, below)
@@ -638,7 +639,7 @@ static int pass_begin_(const p_set_rt *rt, const p_clear_color *clears, int ncle
       if (P.ax[8]) { uint64_t b = px * fmt_bytes(P.dfmt); if ((P.hd && da.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD) || (P.hs && sa.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD)) { TB.ld += b; TB.ldn++; }
                      if (da.storeOp == VK_ATTACHMENT_STORE_OP_STORE) { TB.st += b; TB.stn++; } } }
     P.rp = nr_rp_on();   // (render passes: the pipelines were made for them, so a pass that cannot begin draws nothing)
-    nr_pass_ts_begin(PRI(), P.w, P.h, P.cfmt[0], P.dfmt); g_pass_draws0 = g_gr_draws;   // (DM_NR_PASSGPU=1: each pass's GPU time, nr_core.c)
+    nr_pass_ts_begin(PRI(), P.w, P.h, P.cfmt[0], P.dfmt); g_pass_draws0 = g_gr_draws; g_pass_verts0 = g_gr_verts; g_pass_ind0 = g_gr_ind;   // (DM_NR_PASSGPU=1: each pass's GPU time, nr_core.c)
     if (P.defer) {   // (DM_GR_HOIST: begun at its end, gr_vk_pass_end; its contents into secondaries meanwhile)
         memcpy(DP.ca, ca, sizeof ca); DP.da = da; DP.sa = sa; DP.ri = ri; DP.ri.pColorAttachments = DP.ca; DP.ri.pDepthAttachment = P.hd ? &DP.da : NULL; DP.ri.pStencilAttachment = P.hs ? &DP.sa : NULL; DP.nsec = 0;
         P.open = 1; dc_forget(); return 1; }
@@ -657,7 +658,7 @@ void gr_vk_pass_end(void) { if (!P.open) return; dc_forget();
         else { for (int i = 0; i < DP.nsec; i++) p_vkCmdExecuteCommands(PRI(), 1, &DP.sec[i]->cb); }
         DP.nsec = 0; if (!ok) goto ended; }
     if (P.rp) nr_rp_end(PRI()); else nrv.vkCmdEndRendering(PRI());
-    ended: nr_pass_ts_end(PRI(), (uint32_t)(g_gr_draws - g_pass_draws0)); nr_report_flush(PRI());   // (nr_report_flush: the timestamps of the counter reports recorded in it)
+    ended: nr_pass_ts_verts(g_gr_verts - g_pass_verts0, (uint32_t)(g_gr_ind - g_pass_ind0)); nr_pass_ts_end(PRI(), (uint32_t)(g_gr_draws - g_pass_draws0)); nr_report_flush(PRI());   // (nr_report_flush: the timestamps of the counter reports recorded in it)
     if (gnarrow_on() && !P.stw) { g_gbar = 2; for (int k = 0; k < 9; k++) if (P.ax[k]) P.ax[k]->att_gen = g_gfull; } else gbar_full(PRI());
     fw_flush(PRI());   // (DM_GR_CBFWD: the copies taken while it was open)
     P.open = 0;
@@ -1393,7 +1394,7 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
     if (dw) {
         if (dw->ind) { VkBuffer ib; VkDeviceSize io, il; if (!nr_pool_buf(dw->ind, &ib, &io, &il) || quads) GRET0;
             if (mgroup) { VkBuffer cbf; VkDeviceSize co, cl; uint32_t mx = nr_ind_fit(il, mmax, mstride, 16); if (!mx || !nr_pool_buf(mdi, &cbf, &co, &cl) || !nr_ind_fit(cl, 1, 4, 4)) GRET0; nrv.vkCmdDrawIndirectCount(cb, ib, io, cbf, co, mx, mstride); }
-            else { if (!nr_ind_fit(il, 1, 16, 16)) GRET0; nrv.vkCmdDrawIndirect(cb, ib, io, 1, 16); } }   // (nr_ind_fit, nr_core.c: the records the GPU may read lie inside the pool, DM_NR_IND_BOUND)
+            else { if (!nr_ind_fit(il, 1, 16, 16)) GRET0; nrv.vkCmdDrawIndirect(cb, ib, io, 1, 16); } g_gr_ind++; }   // (nr_ind_fit, nr_core.c: the records the GPU may read lie inside the pool, DM_NR_IND_BOUND)
         else if (quads) {
             uint32_t nq = (uint32_t)dw->count / 4; if (!nq) GRET0;
             VkBuffer ib; VkDeviceSize io; uint32_t *ix = cb_arena(c, (VkDeviceSize)nq * 24, 4, &ib, &io); if (!ix) GRET0;
@@ -1401,8 +1402,8 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
             re->ib = ib; re->io = io; re->quads = 1; re->stage = 3;
             if (DC.ib != ib || DC.io != io || DC.it != (int)VK_INDEX_TYPE_UINT32) { nrv.vkCmdBindIndexBuffer(cb, ib, io, VK_INDEX_TYPE_UINT32); DC.ib = ib; DC.io = io; DC.it = VK_INDEX_TYPE_UINT32; DC.sent++; } else DC.skipped++;
             re->stage = 4;
-            nrv.vkCmdDrawIndexed(cb, nq * 6, inst, 0, dw->first, (uint32_t)dw->base_instance);
-        } else nrv.vkCmdDraw(cb, (uint32_t)dw->count, inst, (uint32_t)dw->first, (uint32_t)dw->base_instance);
+            nrv.vkCmdDrawIndexed(cb, nq * 6, inst, 0, dw->first, (uint32_t)dw->base_instance); g_gr_verts += (uint64_t)nq * 6 * inst;
+        } else { nrv.vkCmdDraw(cb, (uint32_t)dw->count, inst, (uint32_t)dw->first, (uint32_t)dw->base_instance); g_gr_verts += (uint64_t)dw->count * inst; }
     } else {
         VkBuffer ib; VkDeviceSize io; VkIndexType it = di->itype == NVN_INDEX_TYPE_UNSIGNED_INT ? VK_INDEX_TYPE_UINT32 : di->itype == NVN_INDEX_TYPE_UNSIGNED_SHORT ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT8_EXT;
         VkDeviceSize ibl; if (!nr_pool_buf(di->ibuf, &ib, &io, &ibl)) GRET0;
@@ -1422,8 +1423,8 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
         re->stage = 4;
         if (di->ind) { VkBuffer ab; VkDeviceSize ao, al; if (!nr_pool_buf(di->ind, &ab, &ao, &al)) GRET0;
             if (mgroup) { VkBuffer cbf; VkDeviceSize co, cl; uint32_t mx = nr_ind_fit(al, mmax, mstride, 20); if (!mx || !nr_pool_buf(mdi, &cbf, &co, &cl) || !nr_ind_fit(cl, 1, 4, 4)) GRET0; nrv.vkCmdDrawIndexedIndirectCount(cb, ab, ao, cbf, co, mx, mstride); }
-            else { if (!nr_ind_fit(al, 1, 20, 20)) GRET0; nrv.vkCmdDrawIndexedIndirect(cb, ab, ao, 1, 20); } }
-        else nrv.vkCmdDrawIndexed(cb, count, inst, 0, di->base_vertex, (uint32_t)di->base_instance);
+            else { if (!nr_ind_fit(al, 1, 20, 20)) GRET0; nrv.vkCmdDrawIndexedIndirect(cb, ab, ao, 1, 20); } g_gr_ind++; }
+        else { nrv.vkCmdDrawIndexed(cb, count, inst, 0, di->base_vertex, (uint32_t)di->base_instance); g_gr_verts += (uint64_t)count * inst; }
     }
     gr_vk_ds_wrote(S); g_gr_draws++;
     return 1;
