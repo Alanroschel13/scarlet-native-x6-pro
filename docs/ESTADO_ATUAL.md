@@ -96,6 +96,12 @@
   - Para a primeira referência de cada string, registra também 32 palavras de instrução em hex, para desmontar aqui com `llvm-objdump` (aarch64).
   - Linhas `[lodscan]` no log.txt. Próximo passo: escolher o candidato (viés / distância / escala de LOD) e testar um patch com verificação das palavras originais, como em pal_quality.
 
+- **Resultado do lodscan (build-11, main 421c5411):** 20 strings, 8 com referência no código. Nenhuma é um ajuste numérico de LOD de malha:
+  - "LodQuery", "LodTarget", "LodQueryAndTarget" (+2d9b9xx..2d9bbxx): nomes de bits (17, 18, 21) registrados num laço de 31 flags. Parecem categorias de consulta (física / IA), não o render.
+  - "LOD" (+262d598), "CLODEntity" (+1164138), "CLOD Child" (+20c0914): estruturas de reflexão (hash de 64 bits + ponteiro do nome + tamanho), registro de tipos/propriedades.
+  - "lodTypeToVariant" (+31abab8), "lodComp" (+110f634): busca por nome e registro de componente.
+  - Os nomes de malha do Trinity (trmdl "lods") ficam nos arquivos do jogo, não no código. Janelas de 32 instruções não bastam: o próximo passo útil é ter o main inteiro para análise (exportado pelo app do próprio aparelho do usuário, sem ir para o repositório).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
