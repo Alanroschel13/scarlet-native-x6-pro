@@ -61,6 +61,9 @@
   - Nos passes só de profundidade, o tempo acompanha o número de draws (429 draws: 5,7 ms; 222 draws: 1,0 ms). Aponta para vértices/tiler, ou para a área desenhada.
   - Próximos testes, pelo menu: Modo de passes → Render passes; preset Desempenho (uma cascata de sombra a menos).
 
+- **Render passes no build-7 (DM_NR_RENDERPASS=1):** GPU igual, 24–31 ms nos passes e quadro de 42–49 ms (no fim, 26 ms e 42–45 ms, provavelmente por outro ponto da câmera). Sem ganho: o modo de passes volta para Auto.
+  - Já foram descartados: texturas (A), precisão Misto (B), 16 bits e render passes. Falta testar o corte de geometria (preset Desempenho).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
