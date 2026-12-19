@@ -1320,8 +1320,9 @@ public final class GameMenu {
                 { "0", "32 bits", "32 bits: o mais correto, um pouco mais pesado para a GPU" },
                 { "1", "Misto", "Misto: 16 bits só nas cores lidas de texturas (leve ganho)" },
                 { "2", "16 bits", "16 bits: o mais rápido; no driver da Arm pode deixar chamas e brilhos brancos" } });
-            choice(a, "DM_VK_BC_TRANSCODE", "Texturas", new String[][] { { "", "Auto", "Auto: no driver da Arm, as texturas viram imagens sem compressão (mais memória e banda)" },
-                { "on", "Comprimidas", "Comprimidas: as texturas viram ETC2 / ASTC (4 a 8x menos memória). Se o jogo fechar ao iniciar, volte para Auto" } });
+            choice(a, "DM_VK_BC_TRANSCODE", "Texturas", new String[][] { { "", "Auto", "Auto: descomprimidas no Mali-G615 com driver antigo (o padrão seguro)" },
+                { "on", "Comprimidas", "Comprimidas (teste de fps): as texturas viram ETC2 / ASTC, 4 a 8x menos memória e banda para a GPU. A primeira carga de cada área demora mais. Se o jogo fechar ao iniciar ou aparecer textura estranha, volte para Auto" },
+                { "off", "Descomprimidas", "Descomprimidas: cada textura vira uma imagem sem compressão (mais memória e banda)" } });
             // X6 Native: per-pass GPU time in the log (nr_core.c DM_NR_PASSGPU) to find what costs most outdoors; render passes instead of dynamic rendering (nr_rp.c)
             choice(a, "DM_CPU_NO_LITTLE", "Núcleos do jogo", new String[][] { { "", "Fortes", "Fortes: as threads principais só nos núcleos fortes (4 a 7). Corrige o gargalo de CPU fora de casa" },
                 { "0", "Como antes", "Como antes: o jogo pode usar os núcleos fracos (0 a 3) quando o sistema limita os fortes" } });
