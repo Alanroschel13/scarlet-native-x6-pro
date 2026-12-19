@@ -49,6 +49,13 @@
   - GPU igual à base: ~29 ms nos passes, 8–9 ms entre eles, quadro de 46–48 ms (~21 fps). A banda de textura não é o gargalo.
   - Os passes aparecem como 1920x1080 com saída em 1280x720 (WindowCrop + SGSR): o jogo desenha numa área menor de alvos de 1080p, então o tamanho no relatório não é a área pintada.
 
+- **Teste B no build-7 (precisão Misto, DM_NR_FS_RELAXED=1, texturas Auto, Equilibrado):**
+  - "RelaxedPrecision level 1" confirmado no log. GPU igual à base: ~29 ms nos passes, ~8 entre eles, quadro de 46–47 ms. Execução curta: só 2 relatórios em jogo.
+  - **Conclusão dos testes A e B:** nem a banda de textura nem a precisão em nível 1 mexem nos ~29 ms. Os próximos candidatos (já existem no menu, sem build novo):
+    - precisão **16 bits** (nível 2), só para medir: risco de chamas brancas;
+    - Modo de passes → **Render passes** (DM_NR_RENDERPASS=1).
+  - Os passes só de profundidade (colour 0, depth 129, até ~430 draws, 1–5,7 ms) parecem limitados pelos vértices/tiler, não pelos pixels.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
