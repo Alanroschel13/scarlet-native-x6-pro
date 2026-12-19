@@ -36,6 +36,13 @@
 - **Cuidado:** a numeração dos passes no modo por posição (DM_NR_PASSGPU=1) muda entre submissões, então a atribuição a um passe específico é aproximada.
   O modo por tipo (DM_NR_PASSGPU=2) agrupa por tamanho e formato e conta o tempo entre passes; o menu ainda não oferece "2".
 
+- **Relatório base do build-7 (Auto, sem os testes A e B):**
+  - Diagnóstico: CPU nos núcleos 4–7 e gr de 7–10 ms. A GPU fica DENTRO dos passes: 27–30 ms neles e 7–9 ms entre eles (~22 %).
+  - Começou em 1080p (Auto = TV): quadro de 48–53 ms, ~19–20 fps. O "fps guard" passou para o portátil 720p: quadro de ~38 ms, ~26 fps.
+  - Os mais caros em 1080p: passes só de profundidade em 1920x1080 (colour 0, depth 129), de 1–5 ms cada. Antes do passe 64x64 (formato 76) há 3,5–5,5 ms de trabalho entre passes (compute ou cópia): é o maior "entre" isolado.
+  - Memória: ~2,7 GB residentes e ~700 MB em swap (texturas descomprimidas).
+  - O build-7 mostrava "precisao 2", mas no driver da Arm é 32 bits. Já corrigido no código, para o próximo build.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
