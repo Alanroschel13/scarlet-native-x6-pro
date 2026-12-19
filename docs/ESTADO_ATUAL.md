@@ -43,6 +43,12 @@
   - Memória: ~2,7 GB residentes e ~700 MB em swap (texturas descomprimidas).
   - O build-7 mostrava "precisao 2", mas no driver da Arm é 32 bits. Já corrigido no código, para o próximo build.
 
+- **Teste A no build-7 (texturas Comprimidas, DM_VK_BC_TRANSCODE=on, Equilibrado):**
+  - Iniciou sem fechar ("BC transcoded to ETC2 / ASTC on upload"). Falta o usuário dizer se viu alguma textura errada.
+  - Memória: 1,5–1,7 GB residentes, contra 2,6–2,7 GB na base. Mas o swap subiu para ~1,2 GB (na base, ~0,7 GB). Somando os dois, ~0,6 GB a menos.
+  - GPU igual à base: ~29 ms nos passes, 8–9 ms entre eles, quadro de 46–48 ms (~21 fps). A banda de textura não é o gargalo.
+  - Os passes aparecem como 1920x1080 com saída em 1280x720 (WindowCrop + SGSR): o jogo desenha numa área menor de alvos de 1080p, então o tamanho no relatório não é a área pintada.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
