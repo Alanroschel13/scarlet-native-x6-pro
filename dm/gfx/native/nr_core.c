@@ -853,6 +853,23 @@ static void pass_shape(const nr_sub *s, const uint64_t *t, int n) {
              g_ps[k].n ? (double)g_ps[k].draws / g_ps[k].n : 0.0); }
     memset(g_ps, 0, sizeof g_ps); g_nps = 0; g_ps_t0 = now;   // (all of it: a new shape took over the sums of the one before it in the table, 12-11)
 }
+// Scarlet Native X6 Pro: self-diagnosis after each per-pass report (DM_NR_PASSGPU=1), by the checklist of docs/LICOES_MALI_RECOMPS.md: the frame's threads on
+//   little cores, gr (CPU) against the GPU, and whether the GPU's time is between the passes (Sword's case: barriers, one-draw passes) or inside them (the cost of
+//   each pixel: shader precision, textures). With the settings that change it, so each report says what was on
+extern int g_x6_little __attribute__((weak)), g_x6_cores __attribute__((weak)); extern double g_x6_gr_ms __attribute__((weak));
+static void x6_diag(double in, double gap, int passes) {
+    int lit = &g_x6_little ? g_x6_little : -1, nc = &g_x6_cores ? g_x6_cores : 0; double gr = &g_x6_gr_ms ? g_x6_gr_ms : 0, gpu = in + gap;
+    const char *v;
+    if (lit > 0) v = "CPU: threads principais em nucleo fraco (ver [cpu] main threads; Avancado -> Nucleos do jogo)";
+    else if (gr > 30 && gr >= gpu) v = "CPU: o gr passa de 30 ms e e maior que a GPU";
+    else if (gpu < 30) v = "folga: GPU abaixo de 30 ms por submissao";
+    else if (gap > 0.4 * gpu) v = "GPU ENTRE passes (caso do Sword): barreiras, compute, copias, passes pequenos";
+    else v = "GPU DENTRO dos passes: custo por pixel (precisao dos shaders, texturas, resolucao)";
+    const char *bc = getenv("DM_VK_BC_TRANSCODE"), *fs = getenv("DM_NR_FS_RELAXED"), *nb = getenv("DM_NR_NARROW_BARRIER"), *ly = getenv("DM_GR_LAYERED");
+    NLOG("[x6] diagnostico: %s | cpu %s (%d nucleos), gr %.1f ms, GPU %.1f ms = %.1f nos %d passes + %.1f entre (%.0f%%) | texturas %s, precisao %s, barreiras %s, camadas %s",
+         v, lit < 0 ? "?" : lit ? "FRACOS" : "fortes", nc, gr, gpu, in, passes, gap, gpu > 0 ? 100 * gap / gpu : 0.0,
+         bc && *bc ? bc : "auto", fs && *fs ? fs : "auto", nb && *nb ? nb : "auto", ly && *ly ? ly : "auto");
+}
 static void pass_time(nr_sub *s) {
     if (!s->pq || !s->npq) return;
     uint64_t t[512]; int n = s->npq; s->npq = 0;
@@ -868,6 +885,7 @@ static void pass_time(nr_sub *s) {
     NLOG("pass GPU times over %d submissions: %d passes, %.2f ms a submission in passes, %.2f ms between them (compute, copies, barriers); the costliest (in the pass + before it):", g_pt_subs, m, all, gaps);
     for (int k = 0; k < m && k < 16; k++) { int i = idx[k];
         NLOG("   pass %3d: %.2f ms + %.2f ms before (%ux%u colour %u depth %u, %u draws)", i, g_pt[i].sum / g_pt_subs, g_pt[i].gap / g_pt_subs, g_pt[i].w, g_pt[i].h, g_pt[i].cf, g_pt[i].df, g_pt[i].draws); }
+    x6_diag(all, gaps, m);
     memset(g_pt, 0, sizeof g_pt); g_pt_subs = 0;
 }
 // ---------- Counter reports with the GPU's own time, as the older engine writes them (nvn_vk.c report_ts_*): Game Freak's engines time their GPU work by the reports

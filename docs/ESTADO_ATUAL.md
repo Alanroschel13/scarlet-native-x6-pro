@@ -19,6 +19,10 @@
   - Avançado → Texturas ganhou Comprimidas / Descomprimidas.
   - Os presets devolvem DM_DISPLAY_MODE para Auto.
 
+- **build-7:** diagnóstico automático no log, pelo checklist das lições do Sword (`nr_core.c` x6_diag, depois de cada relatório de passes com DM_NR_PASSGPU=1).
+  A linha `[x6] diagnostico:` traz o veredito (CPU em núcleo fraco / CPU / folga / GPU entre passes / GPU dentro dos passes), os núcleos, o gr, a GPU dentro e entre os passes, e as opções em uso (texturas, precisão, barreiras, camadas).
+  Os dados vêm de `android_main.c` (`g_x6_little`, `g_x6_cores`, em pin_update) e de `gr_exec.c` (`g_x6_gr_ms`).
+
 ## Medições (relatórios do usuário, fora de casa)
 - **Qualidade (modo TV, 1080p):** GPU ~53 ms, 13–15 fps. Imagem boa segundo o usuário.
 - **Equilibrado / Desempenho (portátil, 720p + SGSR):** GPU ~38–45 ms, ~20–23 fps.
@@ -33,7 +37,7 @@
   O modo por tipo (DM_NR_PASSGPU=2) agrupa por tamanho e formato e conta o tempo entre passes; o menu ainda não oferece "2".
 
 ## Pendente (o usuário vai mandar)
-Dois testes no build-6, um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
+Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
 - **B:** Texturas em Auto e Avançado → Precisão dos shaders → **Misto** (DM_NR_FS_RELAXED=1). Ver se aparecem chamas ou brilhos brancos.
 

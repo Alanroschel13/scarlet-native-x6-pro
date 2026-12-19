@@ -840,12 +840,14 @@ void gr_exec_submit(const gr_list *l) {
         ns_run += run; ns_wait += wait; nd += g_draws - d0; nb += g_misses - b0; np += g_passes - p0; if (run > ns_max) ns_max = run;
         // (every 60 submissions; a Switch 2 program submits ~128 a frame, so every 3840 there: about one line a second, not 70)
         const int every = g_gr_game == 5 ? 3840 : 60;
+        if (n + 1 == every) { extern double g_x6_gr_ms; g_x6_gr_ms = ns_run / (every * 1e6); }   // (Scarlet Native X6 Pro: nr_core.c x6_diag)
         if (++n == every) { LOG("[gr] last %d submissions: %.2f ms each in gr (longest %.1f), %.2f ms waiting for another's, %llu draws, %llu passes and %llu secondaries made each",
                               every, ns_run / (every * 1e6), ns_max / 1e6, ns_wait / (every * 1e6), (unsigned long long)(nd / every), (unsigned long long)(np / every), (unsigned long long)(nb / every));
             n = 0; ns_run = ns_wait = nd = nb = np = ns_max = 0; }
     }
     t_batch_held = g_bopen; if (!t_batch_held) pthread_mutex_unlock(&g_submit_mu);
 }
+double g_x6_gr_ms;   // (the last [gr] line's ms in gr a submission: nr_core.c x6_diag)
 static void submit_locked(const gr_list *l, const uint8_t *nvn) {   // (a gr list, or an NVN command list: SiGfx's own, submitted through an nn::gfx object)
     static int init; if (!init++) state_reset();
     if (g_bopen) { if (g_pkept && gr_vk_pass_keep_ok() != 0) { g_pkept = 0; pass_end(); clears_out(); g_pk_broke++; }   // (DM_GR_PASSKEEP, above)

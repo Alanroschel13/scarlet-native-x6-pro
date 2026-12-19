@@ -2160,6 +2160,8 @@ static void host_start(void) {
 // (log_mirror): a hot phone can cap its prime cores below the others (1.69 GHz seen against 2.9), and then the threads move. A phone whose cores are all alike is left alone.
 // DM_CPU_PIN=off leaves the scheduler to it
 static pid_t g_pin_tid[2]; static int g_pin_n; static long g_pin_top;
+// Scarlet Native X6 Pro: the frame's threads on little cores (count; -1 not placed yet), for the self-diagnosis line (nr_core.c x6_diag)
+int g_x6_little = -1, g_x6_cores;
 // Eco placement (DM_CPU_ECO=1, opt-in until measured on phones; Unity's Adaptive Performance idea): the fastest cores are the hottest, and their heat caps the GPU's
 //   clock too (one thermal budget). While the presenting thread's work stays under half the frame for 3 checks in a row (15 s), the two threads go to the next
 //   fastest cores; one check over 70 % brings them back. front_frame_work adds each frame's share (busy / period, x1000)
@@ -2226,6 +2228,9 @@ static void pin_update(void) {
     if (top == g_pin_top && !(top == low)) { static cpu_set_t last; if (CPU_EQUAL(&last, &set)) return; last = set; }
     g_pin_top = top;
     for (int i = 0; i < g_pin_n; i++) sched_setaffinity(g_pin_tid[i], sizeof set, &set);
+    { long mc = 0; int lit = 0; for (int c = 0; c < 32; c++) if (cap[c] > mc) mc = cap[c];   // (Scarlet Native X6 Pro: nr_core.c x6_diag)
+      for (int c = 0; c < 32; c++) if (CPU_ISSET(c, &set) && mc > 0 && cap[c] * 10 < mc * 6) lit++;
+      g_x6_little = lit; g_x6_cores = n; }
     // the other threads by role (host/cpu_roles.c): pipeline builds, uploads and background work off the cores just chosen; the game's job threads (named Job*
     //   after they started, so not always placed by hle_thread.c thread_main) on the worker cores, once each
     { uint32_t m = 0; for (int c = 0; c < 32; c++) if (CPU_ISSET(c, &set)) m |= 1u << c;
