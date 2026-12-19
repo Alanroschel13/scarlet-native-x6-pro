@@ -85,6 +85,12 @@
   - Se os passes de profundidade não tiverem fragment shader, o ganho aparece no passe 14 do penhasco. Se tiverem (alpha test), a contagem fica em 0 e é preciso outro caminho.
   - Não há opção de LOD do Paldea no motor (só DM_PAL_CASCADES e DM_PAL_DYNRES_*). Cortar LOD exigiria engenharia reversa do jogo.
 
+- **Fechamento no build-10 (20:05, debug report do usuário):** SIGSEGV em `libGLES_mali.so+0xa177bc`, na thread **"RenderThread"** do Android: o desenho em OpenGL da interface (o menu), logo depois de "menu: opened (settings)", aos 401 s.
+  - Não foi no Vulkan do jogo nem na mudança do build-10. Foi a primeira falha desse tipo nos relatórios; memória normal (2,1 GB residentes, 1,1 GB em swap, 2,3 GB livres no celular).
+  - Se repetir ao abrir o menu, uma ideia é pausar as submissões do jogo enquanto o menu abre.
+- **A otimização do build-10 não pegou:** a linha "pipelines with no fragment stage" não apareceu. Os passes de profundidade do Scarlet têm fragment shader (provavelmente alpha test), e o vdrop normal já corta as saídas que esse shader não lê. Não há outro corte barato no motor: o custo é a posição de ~1,8 milhão de vértices do LOD alto.
+  - Caminho que sobra: achar no jogo a distância / viés de LOD (engenharia reversa do main do Scarlet 4.0.0, como foi feito para "paldea dynres" em `hle_resscale.c`).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
