@@ -98,17 +98,49 @@ float dm_scene_scale(void) { float arc = dm_arc_scene_scale ? dm_arc_scene_scale
 //   phone shows whether the controller runs under the native renderer: the object at [main+0x4734f58]: mode +0x28 (1 = dynamic), its GPU ratio window +0x50 (float,
 //   GPU time / the target), the deepest step +0x54, the current preset index +0x6c. DM_PAL_DYNRES_LOG=0: off
 #include "paldea_fps.h"
+static void pal_lod_tick(uint8_t *base);
 static void pal_dynres_log(void) {
     static int st = -2, off = -1; static uint8_t *base; static uint64_t n; static int32_t lm = -9, li = -9; static int lines;
     if (off < 0) { const char *e = getenv("DM_PAL_DYNRES_LOG"); off = e && !strcmp(e, "0"); }
     if (off || st == -1) return;
     if (st == -2) { st = -1; for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main") && pfps_build(g_mod[i].build_id)) { base = g_mod[i].base; st = 0; } if (st < 0) { if (!g_nmod) st = -2; return; } }
+    pal_lod_tick(base);   // (Scarlet Native X6 Pro: the LOD distances, below)
     uint64_t obj = 0; if (!rd((uint64_t)(uintptr_t)(base + 0x4734f58), &obj, sizeof obj) || !obj) return;
     int32_t mode = -1, deep = -1, idx = -1; float ratio = -1;
     rd(obj + 0x28, &mode, 4); rd(obj + 0x50, &ratio, 4); rd(obj + 0x54, &deep, 4); rd(obj + 0x6c, &idx, 4);
     if ((++n % 60 == 0 && lines < 120) || ((mode != lm || idx != li) && lines < 400)) { lines++;
         LOG("paldea dynres: mode %d, step %d of %d, GPU ratio %.3f%s", mode, idx, deep, (double)ratio, mode != lm || idx != li ? " (changed)" : ""); }
     lm = mode; li = idx;
+}
+// Scarlet / Violet 4.0.0's level of detail (Scarlet Native X6 Pro, 12-19 RE of main 421c5411, the model LOD choice at main+0xb87474): a model's distance from the
+//   camera less its radius is compared with three distances, LOD 0 / 1 / 2 (else 3), each times the model's own scale: the distances are a settings object's row of
+//   three floats, [settings+0x90 + 12 x index], the index an int at [settings+0xc0] (rows 0-3). settings = [[[[main+0x46d4e00]] + 0x38] + 0x50] (the code reads
+//   the global's pointer through main+0x46d4e00 at +0xb874c0, then +0x38, then +0x50 at +0xb87560). Facing a cliff on the POCO X6 Pro the nearest LOD's 1.8 million
+//   vertices took ~13 ms of a 38 ms frame on the Mali-G615. DM_PAL_LOD=<0.3 - 1>: the row the game uses scaled by it (0.5: each LOD from half its distance), written
+//   again whenever the game writes its own values back; unset: read and logged only
+static void pal_lod_tick(uint8_t *base) {
+    static int st = -1; static float want = -1; static float orig[4][3], wrote[4][3]; static int have[4], lastidx = -9; static uint64_t n; static int lines;
+    if (want < 0) { const char *e = getenv("DM_PAL_LOD"); float v = e ? (float)atof(e) : 0; want = v >= 0.3f && v < 1.0f ? v : 0; if (e && !want && strcmp(e, "1")) LOG("[RED] DM_PAL_LOD=%s: must be 0.3 - 1; the game's own distances", e); }
+    if (st == -2 || ++n % 30) return;
+    uint64_t g = 0, o = 0, x = 0, set = 0;
+    if (!rd((uint64_t)(uintptr_t)(base + 0x46d4e00), &g, 8) || !g || !rd(g, &o, 8) || !o || !rd(o + 0x38, &x, 8) || !x || !rd(x + 0x50, &set, 8) || !set) return;
+    int32_t idx = -1; float row[12];
+    if (!rd(set + 0xc0, &idx, 4) || !rd(set + 0x90, row, sizeof row)) return;
+    if (idx < 0 || idx > 3) { LOG("[RED] paldea LOD: the settings' row index %d is outside 0 - 3: left alone", idx); st = -2; return; }
+    float *r = row + 3 * idx;
+    // (each row's own values: the game's (orig) and ours (wrote); a row is taken as the game's again only when it no longer holds what was written, so a row
+    //   left scaled and come back to is not scaled twice)
+    int fresh = !have[idx] || (want ? memcmp(r, wrote[idx], sizeof wrote[idx]) : memcmp(r, orig[idx], sizeof orig[idx])) != 0;
+    if (fresh || idx != lastidx) {
+        if (fresh) { memcpy(orig[idx], r, sizeof orig[idx]); have[idx] = 1; }
+        if (lines++ < 40) LOG("paldea LOD: row %d of the settings (%#llx): LOD distances %.1f / %.1f / %.1f (rows: %.1f %.1f %.1f | %.1f %.1f %.1f | %.1f %.1f %.1f | %.1f %.1f %.1f)%s",
+                              idx, (unsigned long long)set, orig[idx][0], orig[idx][1], orig[idx][2], row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11],
+                              want ? "" : "; DM_PAL_LOD unset: the game's own");
+        lastidx = idx; st = 1;
+        if (fresh && want && orig[idx][0] > 0 && orig[idx][0] < 1e6f) {
+            volatile float *dst = (volatile float *)(uintptr_t)(set + 0x90 + 12 * (uint64_t)idx);
+            for (int i = 0; i < 3; i++) { wrote[idx][i] = orig[idx][i] * want; dst[i] = wrote[idx][i]; }
+            if (lines < 40) LOG("paldea LOD: x %.2f (DM_PAL_LOD): %.1f / %.1f / %.1f", want, wrote[idx][0], wrote[idx][1], wrote[idx][2]); } }
 }
 void dm_res_scale_tick(void) {
     pal_dynres_log();

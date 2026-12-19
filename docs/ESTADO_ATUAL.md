@@ -106,6 +106,14 @@
   - Na abertura do jogo, antes de qualquer patch, grava main+0 até data_off (código e dados somente leitura) em gzip em `Download/ScarletNativeX6Pro-main-421c5411.bin.gz`. Só grava se o arquivo ainda não existir.
   - É a cópia do jogo do próprio usuário, só para a análise do LOD: **nunca entra no repositório**. Na análise, ficar no scratchpad da sessão.
 
+- **LOD achado no main 421c5411 (análise do código exportado, que ficou só no scratchpad da sessão):**
+  - Função em main+0xb87474 (perto da string `model_lod_descriptor_factory.cpp`). Pega a distância da câmera até o modelo, menos o raio, e compara com três distâncias: LOD0/1/2, senão LOD3.
+  - Cada distância é uma linha de 3 floats em `[settings+0x90 + 12*idx]`, multiplicada pela escala do próprio modelo. O índice da linha é um int em `[settings+0xc0]` (linhas 0–3).
+  - `settings = [[[[main+0x46d4e00]] + 0x38] + 0x50]`. Os modos do descritor (<2, ==3) usam todos essa mesma tabela.
+  - Outras pistas: "Model/ForceLod" (comando de depuração registrado em +0x11b8fd8), "trinity_ModelLodSetting", "DistanceCulling".
+- **build-13:** `hle_resscale.c` pal_lod_tick lê a linha ativa a cada 30 apresentações e registra "paldea LOD: ..." no log. Com DM_PAL_LOD=0.3–1 (menu Avançado → "Distância de detalhe (LOD)": Jogo / 75% / 50%), escala a linha ativa.
+  - A escala é refeita quando o jogo grava os próprios valores de volta, e a mesma linha nunca é escalada duas vezes.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
