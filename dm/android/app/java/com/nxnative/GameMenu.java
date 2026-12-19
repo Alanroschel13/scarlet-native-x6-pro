@@ -89,8 +89,9 @@ public final class GameMenu {
     // ---------- the panel ----------
     private static Dialog dlg; private static Activity act; private static LinearLayout rail, body; private static ScrollView scroll; private static TextView status;
     private static String page = "quick"; private static final Set<String> RESTART = new HashSet<>();   // settings changed that apply from the next start
-    private static final String[][] TABS = { { "quick", "Quick" }, { "display", "Display" }, { "perf", "Performance" }, { "controls", "Controls" }, { "mods", "Mods" }, { "cheats", "Cheats" }, { "saves", "Saves" },
-                                             { "online", "Online" }, { "system", "System" }, { "about", "About" } };
+    // Scarlet Native X6 Pro: the tabs a player uses first at the top; tests, diagnostics and bug reports in their own tab (Avançado) instead of mixed into Sistema
+    private static final String[][] TABS = { { "quick", "Início" }, { "display", "Imagem" }, { "perf", "Desempenho" }, { "controls", "Controles" }, { "saves", "Saves" },
+                                             { "mods", "Mods" }, { "cheats", "Cheats" }, { "online", "Online" }, { "system", "Sistema" }, { "advanced", "Avançado" }, { "about", "Sobre" } };
 
     // android_main.c: what 0 = the menu, 1 = the controller buttons
     public static void show(Activity a, int what) { a.runOnUiThread(() -> open(a, what == 1 ? "remap" : null)); }
@@ -165,6 +166,7 @@ public final class GameMenu {
             case "online": online(a); break;
             case "driver": driver(a); break;
             case "about": about(a); break;
+            case "advanced": advanced(a); break;
             default: system(a);
         }
     }
@@ -346,10 +348,6 @@ public final class GameMenu {
             { "light", t(a, "Light"), t(a, "Light: jagged, shimmering edges softened a little") },
             { "strong", t(a, "Strong"), t(a, "Strong: the least shimmer on grass, fences and hair; the picture is softer") } });
         note(a, t(a, "Easier on the eyes if flickering edges bother you. While it is on, it takes the place of the sharpening."));
-        // Steady picture (DM_STEADY, overlay/steady.frag; nvn_vk.c / nr_scale.c steady_*): a spot that swaps between two looks every frame is shown as their average, and
-        //   the log notes where (for the bug behind it). Live
-        choice(a, "DM_STEADY", t(a, "Steady picture"), new String[][] { { "", "Auto", "Auto: off (Scarlet Native X6 Pro: the SGSR upscaler instead)" }, { "off", t(a, "Off"), t(a, "Off: every frame as the game draws it") }, { "on", t(a, "On"), t(a, "On: spots that flicker every frame are held steady") } });
-        note(a, t(a, "For spots that flicker every frame (a shadow, a light or a texture that comes and goes): they are shown steady, and the log notes where they were, for bug reports. A little more work for the GPU."));
         // the picture's colour, graded in the upscaler's last shader (nvn_vk.c color_mode): live
         choice(a, "DM_COLOR", t(a, "Colour"), new String[][] { { "", t(a, "Natural"), t(a, "Natural: the colours as the game draws them") },
             { "vibrant", t(a, "Vibrant"), t(a, "Vibrant: muted colours lifted, a touch more contrast (less grey haze)") }, { "cinematic", t(a, "Cinematic"), t(a, "Cinematic: stronger contrast, a slightly warm tone") } });
@@ -358,7 +356,7 @@ public final class GameMenu {
         String[][] fgc = { { "", t(a, "Off"), "" },
             { "on", t(a, "On"), t(a, "On: a picture is made between each two of the game's frames, so 30 fps moves like 60. Only while the game holds its own frame rate; your input shows a little later") },
             { "lsfg", "Lossless Scaling", t(a, "Lossless Scaling: the in-between picture made by your own copy of Lossless Scaling's frame generation (sharper motion, needs a faster GPU)") } };
-        if (!GameSettings.frameGenDev(a)) { lockedNote(a, t(a, "Frame generation (experimental)")); } else {   // (locked off for now: android_main.c)
+        if (!GameSettings.frameGenDev(a)) { } else {   // (Scarlet Native X6 Pro: no "locked" card while it is off for everyone)   // (locked off for now: android_main.c)
         choice(a, "DM_FRAMEGEN", t(a, "Frame generation (experimental)"), GameSettings.hasLsfg(a) ? fgc : java.util.Arrays.copyOf(fgc, 2));
         { String fn = framegenNote(a); if (fn != null) note(a, fn); }   // (paused under 25 fps, or cut off for the GPU's time: said here, not only in the log)
         if (GameSettings.hasLsfg(a))   // Lossless Scaling's pictures a game frame (nvn_vk.c lsfg_mult); Auto: as many as the display's rate divides evenly
@@ -1142,8 +1140,46 @@ public final class GameMenu {
     // Quick: the helpers a player reaches for while playing, at the top of the menu, in every game (Sword / Shield's own as well: turbo, the egg-walk, the HUD, the
     //   den reroll; their cards show only where the engine has them). Turbo and the egg-walk are off at every start
     private static int quickState(int what, int set) { try { return nativeQuick(what, set); } catch (UnsatisfiedLinkError e) { return -1; } }
+    // Scarlet Native X6 Pro: the Dimensity 8300 / 8350 (POCO X6 Pro), whose fixes android_main.c quality_tier turns on by itself
+    private static boolean x6(Activity a) {
+        String m = android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MODEL : ""; m = m == null ? "" : m.toLowerCase(java.util.Locale.ROOT);
+        return m.startsWith("mt6897") || m.startsWith("mt6896");
+    }
+    // the picture presets: one tap sets the few settings that matter, instead of five cards on two pages. { label, what it does, then key / value pairs }
+    private static final String[][] PRESETS = {
+        { "Desempenho", "Modo portátil (720p), upscaler SGSR e uma camada de sombra a menos: o fps mais estável, para áreas abertas.",
+          "DM_GRAPHICS", "low", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "1" },
+        { "Equilibrado", "O que o app escolhe para este celular, com o upscaler SGSR. Recomendado.",
+          "DM_GRAPHICS", "", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "" },
+        { "Qualidade", "Modo TV (1080p) com todos os efeitos e bordas suavizadas: a imagem mais bonita, menos fps.",
+          "DM_GRAPHICS", "high", "DM_SCALER", "sgsr", "DM_SCALER_AA", "light", "DM_PAL_CASCADES", "0" } };
+    private static int presetNow(Activity a) {
+        for (int i = 0; i < PRESETS.length; i++) { boolean all = true;
+            for (int k = 2; k + 1 < PRESETS[i].length; k += 2) if (!GameSettings.get(a, PRESETS[i][k]).equals(PRESETS[i][k + 1])) { all = false; break; }
+            if (all) return i; }
+        return -1;
+    }
+    private static void presets(Activity a) {
+        int cur = presetNow(a);
+        LinearLayout c = card(a); titleRow(a, c, "Qualidade da imagem", cur < 0 ? "Personalizado" : null);
+        LinearLayout row = new LinearLayout(a); row.setPadding(0, dp(a, 10), 0, dp(a, 6)); c.addView(row);
+        for (int i = 0; i < PRESETS.length; i++) { final int n = i; boolean on = i == cur;
+            TextView b = text(a, PRESETS[i][0], 14, on ? Color.WHITE : TEXT, true); b.setGravity(Gravity.CENTER); b.setPadding(dp(a, 6), dp(a, 10), dp(a, 6), dp(a, 10));
+            b.setBackground(on ? round(accent(a), dp(a, 14), 0, 0) : round(CHIP, dp(a, 14), 1, CARD_LINE));
+            b.setOnClickListener(v -> { for (int k = 2; k + 1 < PRESETS[n].length; k += 2) if (!GameSettings.get(a, PRESETS[n][k]).equals(PRESETS[n][k + 1])) set(a, PRESETS[n][k], PRESETS[n][k + 1]);
+                                        say("Qualidade: " + PRESETS[n][0]); redraw(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1); if (i < PRESETS.length - 1) lp.rightMargin = dp(a, 8); row.addView(b, lp); }
+        c.addView(text(a, cur >= 0 ? PRESETS[cur][1] : "Você ajustou a imagem à mão (aba Imagem / Desempenho). Toque em um modo para voltar a um conjunto pronto.", 13, SUB, false));
+    }
     private static void quick(Activity a) {
-        heading(a, t(a, "Quick"));
+        // what this app already does for the phone, said once, so the player does not go looking for switches
+        { LinearLayout c = card(a); boolean x = x6(a);
+          titleRow(a, c, x ? "Otimizado para o POCO X6 Pro" : "Ajustes automáticos", x ? "Ativo" : null);
+          c.addView(text(a, x ? "Já ligado, sem precisar mexer: jogo só nos núcleos fortes, barreiras estreitas entre passes, reflexos agrupados, 3 threads para shaders novos e upscaler SGSR."
+                              : "O app escolhe sozinho os ajustes para este celular. Mude a qualidade abaixo se quiser mais fps ou uma imagem melhor.", 13, SUB, false));
+          String ie = inEffect(a); if (ie != null) { TextView n = text(a, ie, 12, SUB, false); n.setPadding(0, dp(a, 6), 0, 0); c.addView(n); } }
+        presets(a);
+        heading(a, "Durante o jogo");
         int turbo = quickState(0, -1), egg = quickState(1, -1);
         if (turbo >= 0) { LinearLayout c = card(a); titleRow(a, c, t(a, "Turbo"), turbo == 1 ? t(a, "On") : t(a, "Off"));
             c.addView(text(a, t(a, "Up to 60 fps at the game's normal speed, where the phone holds it. − and ZR on a controller."), 13, SUB, false));
@@ -1164,7 +1200,7 @@ public final class GameMenu {
         if (a instanceof GameActivity) action(a, t(a, "Take a screenshot"), t(a, "The game's picture without the touch controls or the performance line, saved to Pictures. − and Y on a controller."), () -> { if (dlg != null) dlg.dismiss(); ((GameActivity) a).shot(); });
         if (a instanceof GameActivity && GameActivity.lastShot != null) action(a, t(a, "Share the last screenshot"), t(a, "Send it to another app: a chat, social media, your files"), () -> ((GameActivity) a).shareShot());
         choice(a, "DM_PERF_OVERLAY", t(a, "Performance overlay"), new String[][] { { "", t(a, "Off"), "" }, { "on", t(a, "On"), t(a, "On: fps, temperature, GPU, memory, battery") } });
-        action(a, t(a, "Frame rate and resolution"), t(a, "Performance"), () -> go("perf"));
+        action(a, "Gerar relatório de depuração", "Logs e medições num ZIP na pasta Download, para mandar quando algo estiver lento ou estranho", () -> DebugBundle.run(a));
         action(a, t(a, "Save backups"), t(a, "A copy of your save from each of the last 8 starts that played"), () -> go("backups"));
         if (a instanceof GameActivity) action(a, t(a, "Restart the game"), t(a, "Closes the game and opens it again: for settings that apply from the next start"), () -> confirm(a, t(a, "Restart the game? Progress you have not saved in the game is lost, as on the console."),
             t(a, "Restart"), () -> restartNow(a)));
@@ -1223,6 +1259,12 @@ public final class GameMenu {
         // Restart (the idea: DaKaufeeBoii's fork): the same stop, then the app opens again a moment later (an alarm, as the process that asks for the start is the one that ends)
         action(a, t(a, "Restart the game"), t(a, "Closes the game and opens it again: for settings that apply from the next start"), () -> confirm(a, t(a, "Restart the game? Progress you have not saved in the game is lost, as on the console."),
             t(a, "Restart"), () -> restartNow(a)));
+    }
+    // Avançado (Scarlet Native X6 Pro): everything a player only touches for a test or a bug report, out of the everyday pages. The POCO X6 Pro's fixes are on by
+    //   default (android_main.c quality_tier), so nothing here is needed to play
+    private static void advanced(Activity a) {
+        LinearLayout hc = card(a); titleRow(a, hc, "Área de testes", null);
+        hc.addView(text(a, "Os ajustes do POCO X6 Pro (Mali-G615) já vêm ligados. Você não precisa mudar nada aqui para jogar: esta aba é só para testar uma coisa por vez e gerar relatórios.", 13, SUB, false));
         // the replay on its own thread (hle_nvn.c DM_NVN_ASYNC): the game's thread hands each frame's graphics work over instead of translating it itself (about a quarter
         //   of a frame on a slow CPU, #99). Off by default until players have run it on many phones
         heading(a, t(a, "Performance"));
@@ -1237,8 +1279,11 @@ public final class GameMenu {
             { "full", t(a, "Every pass"), t(a, "Every pass: the safest picture, slower") } });
         // a frame capture for a bug report (nvn_vk.c, Frame capture): the engine reads capture.req (frames to wait, so the menu can be closed first) and writes the ZIP
         // the performance calibration (android_main.c dm_calib_window, calib.h): calibrate.req starts it at the engine's next timing window; GameActivity shows the result
-        heading(a, t(a, "Calibration"));
-        action(a, t(a, "Calibrate performance"), calibSub(a), () -> calibrate(a));
+        heading(a, "Imagem (testes)");
+        // Steady picture (DM_STEADY, overlay/steady.frag; nvn_vk.c / nr_scale.c steady_*): a spot that swaps between two looks every frame is shown as their average, and
+        //   the log notes where (for the bug behind it). Live
+        choice(a, "DM_STEADY", t(a, "Steady picture"), new String[][] { { "", "Auto", "Auto: off (Scarlet Native X6 Pro: the SGSR upscaler instead)" }, { "off", t(a, "Off"), t(a, "Off: every frame as the game draws it") }, { "on", t(a, "On"), t(a, "On: spots that flicker every frame are held steady") } });
+        note(a, t(a, "For spots that flicker every frame (a shadow, a light or a texture that comes and goes): they are shown steady, and the log notes where they were, for bug reports. A little more work for the GPU."));
         heading(a, t(a, "Bug reports"));
         action(a, t(a, "Capture a frame"), t(a, "Close this menu within 3 seconds and stay where the problem shows: the next frame is saved, step by step, as pictures and notes in Download (a ZIP ending in frame-capture.zip). Attach it to your issue."),
                () -> { try (java.io.FileWriter w = new java.io.FileWriter(new File(GameSettings.dir(a), "capture.req"))) { w.write("90"); } catch (IOException e) { }
@@ -1264,8 +1309,8 @@ public final class GameMenu {
         //   tester tries (with a capture) rules a cause in or out. Shown on Mali phones only
         // X6 Native: the switches of this fork's Mali changes, for A/B tests on the phone without editing env.txt (Portuguese: the fork's tester). Each applies at the next start
         if (DriverPackages.gpu(a).contains("mali")) {
-            heading(a, "Testes X6 Native (Mali)");
-            note(a, "Mude um por vez e reinicie o jogo (System → Restart the game). Depois faça um debug report e mande junto com o que mudou.");
+            heading(a, "Ajustes do Mali (já ligados em Auto)");
+            note(a, "Deixe tudo em Auto. Para testar: mude um por vez, reinicie o jogo (Início → Reiniciar), jogue e gere o relatório.");
             choice(a, "DM_NR_ASYNC_PSO", "Gráficos novos", new String[][] { { "", "Auto", "Auto: um gráfico novo é preparado em segundo plano; enquanto isso, o que depende dele não é desenhado (pode parecer cena congelada ou faltando partes)" },
                 { "0", "Esperar", "Esperar: o jogo espera o gráfico novo ficar pronto. Um engasgo curto na primeira vez, mas a cena nunca fica faltando ou congelada" } });
             choice(a, "DM_NR_MT", "Gravação de comandos", new String[][] { { "", "Auto", "Auto: 2 threads no Dimensity 8300 / 8350, 1 nos outros" },
