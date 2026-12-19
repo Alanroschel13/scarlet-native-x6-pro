@@ -1145,14 +1145,14 @@ public final class GameMenu {
         String m = android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MODEL : ""; m = m == null ? "" : m.toLowerCase(java.util.Locale.ROOT);
         return m.startsWith("mt6897") || m.startsWith("mt6896");
     }
-    // the picture presets: one tap sets the few settings that matter, instead of five cards on two pages. { label, what it does, then key / value pairs }
+    // the picture presets (Mode back to Auto too, so Graphics decides): one tap sets the few settings that matter, instead of five cards on two pages. { label, what it does, then key / value pairs }
     private static final String[][] PRESETS = {
         { "Desempenho", "Modo portátil (720p), upscaler SGSR e uma camada de sombra a menos: o fps mais estável, para áreas abertas.",
-          "DM_GRAPHICS", "low", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "1" },
+          "DM_GRAPHICS", "low", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "1", "DM_DISPLAY_MODE", "" },
         { "Equilibrado", "O que o app escolhe para este celular, com o upscaler SGSR. Recomendado.",
-          "DM_GRAPHICS", "", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "" },
+          "DM_GRAPHICS", "", "DM_SCALER", "sgsr", "DM_SCALER_AA", "", "DM_PAL_CASCADES", "", "DM_DISPLAY_MODE", "" },
         { "Qualidade", "Modo TV (1080p) com todos os efeitos e bordas suavizadas: a imagem mais bonita, menos fps.",
-          "DM_GRAPHICS", "high", "DM_SCALER", "sgsr", "DM_SCALER_AA", "light", "DM_PAL_CASCADES", "0" } };
+          "DM_GRAPHICS", "high", "DM_SCALER", "sgsr", "DM_SCALER_AA", "light", "DM_PAL_CASCADES", "0", "DM_DISPLAY_MODE", "" } };
     private static int presetNow(Activity a) {
         for (int i = 0; i < PRESETS.length; i++) { boolean all = true;
             for (int k = 2; k + 1 < PRESETS[i].length; k += 2) if (!GameSettings.get(a, PRESETS[i][k]).equals(PRESETS[i][k + 1])) { all = false; break; }
