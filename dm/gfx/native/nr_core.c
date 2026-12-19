@@ -862,10 +862,12 @@ static void x6_diag(double in, double gap, int passes) {
     const char *v;
     if (lit > 0) v = "CPU: threads principais em nucleo fraco (ver [cpu] main threads; Avancado -> Nucleos do jogo)";
     else if (gr > 30 && gr >= gpu) v = "CPU: o gr passa de 30 ms e e maior que a GPU";
-    else if (gpu < 30) v = "folga: GPU abaixo de 30 ms por submissao";
+    else if (gpu < 30) v = "GPU abaixo de 30 ms nos passes (se o fps nao chega a 30, ver as esperas do [longframe])";
     else if (gap > 0.4 * gpu) v = "GPU ENTRE passes (caso do Sword): barreiras, compute, copias, passes pequenos";
     else v = "GPU DENTRO dos passes: custo por pixel (precisao dos shaders, texturas, resolucao)";
     const char *bc = getenv("DM_VK_BC_TRANSCODE"), *fs = getenv("DM_NR_FS_RELAXED"), *nb = getenv("DM_NR_NARROW_BARRIER"), *ly = getenv("DM_GR_LAYERED");
+    if (getenv("DM_NR_FS_RELAXED_AUTO")) fs = "auto (32 bits no driver da Arm)";   // (the tier's level, left out on Arm's driver: nr_shader.c; build-7 showed "2")
+    if (getenv("DM_X6_BC_AUTO") && bc && !strcmp(bc, "off")) bc = "off (auto)";
     NLOG("[x6] diagnostico: %s | cpu %s (%d nucleos), gr %.1f ms, GPU %.1f ms = %.1f nos %d passes + %.1f entre (%.0f%%) | texturas %s, precisao %s, barreiras %s, camadas %s",
          v, lit < 0 ? "?" : lit ? "FRACOS" : "fortes", nc, gr, gpu, in, passes, gap, gpu > 0 ? 100 * gap / gpu : 0.0,
          bc && *bc ? bc : "auto", fs && *fs ? fs : "auto", nb && *nb ? nb : "auto", ly && *ly ? ly : "auto");

@@ -85,6 +85,7 @@ void nr_quirk_g615(void) {
     int u = !getenv("DM_VK_UBO_SNAPSHOT"), b = !getenv("DM_VK_BC_TRANSCODE");
     int small = strstr(N.props.deviceName, "MC1") || strstr(N.props.deviceName, "MC2") || !strstr(N.props.deviceName, " MC");   // (no core count in the name: the safe side)
     setenv("DM_VK_UBO_SNAPSHOT", small ? "1" : "0", 0); setenv("DM_VK_BC_TRANSCODE", "off", 0);
+    if (b) setenv("DM_X6_BC_AUTO", "1", 1);   // (Scarlet Native X6 Pro: the diagnosis line says "off (auto)", nr_core.c x6_diag)
     NLOG("Mali-G615 on Arm's driver r%up%u: DM_VK_UBO_SNAPSHOT=%s (%s), DM_VK_BC_TRANSCODE=%s (%s): what the G615 MC2 needs to get past its first frames (#110; snapshots only there)",
          N.props.driverVersion >> 22, N.props.driverVersion >> 12 & 0x3ff, getenv("DM_VK_UBO_SNAPSHOT"), u ? "default here" : "env.txt", getenv("DM_VK_BC_TRANSCODE"), b ? "default here" : "env.txt");
 }
