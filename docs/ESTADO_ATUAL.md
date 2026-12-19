@@ -1,0 +1,43 @@
+# Estado atual (2026-12-19)
+
+## Linha do tempo
+- **build-1:** o patch do X6 Native aplicado ao Paldea 1.1.13, com nome e pacote próprios (`com.scarletx6.pokemonviolet`, pasta "Scarlet Native X6 Pro").
+  Resultado: imagem quadriculada, ~20 fps. O jogo ficava em 720p no modo portátil, com a resolução automática ainda reduzindo para 70 %.
+- **build-2:** resolução automática desligada no Dimensity 8300 / 8350 (`android_main.c` quality_tier, `x6_nores`).
+  Resultado: o usuário ainda achou a imagem ruim, a ~20–22 fps.
+- **build-4:** o build-3 foi cancelado e entrou no 4.
+  - "Steady picture" desligado por padrão (`nr_scale.c` / `nvn_vk.c` `steady_on`). Ele forçava o upscaler sharp; agora é SGSR no upscale de 720p para 1080p.
+  - DM_NR_PASSGPU=1 por padrão no MT6897 (medição de GPU por passe).
+  - Menu redesenhado:
+    - Abas novas: Início / Imagem / Desempenho / … / Avançado / Sobre.
+    - O Início tem o cartão "Otimizado para o POCO X6 Pro" e os presets Desempenho / Equilibrado / Qualidade (`GameMenu.java` PRESETS).
+    - Testes, relatórios e Steady picture foram para Avançado.
+  - Sem aviso de "build não oficial" (`BuildSigner.FORK`).
+  - O updater entende `build-N` / `scarlet-x6-N` (`AppUpdater.FORK_VER`).
+- **build-6:** o build-5 foi cancelado e entrou no 6.
+  - O relatório de passes mostra o tempo **entre** os passes (`nr_core.c` pass_time, `gap`).
+  - Avançado → Texturas ganhou Comprimidas / Descomprimidas.
+  - Os presets devolvem DM_DISPLAY_MODE para Auto.
+
+## Medições (relatórios do usuário, fora de casa)
+- **Qualidade (modo TV, 1080p):** GPU ~53 ms, 13–15 fps. Imagem boa segundo o usuário.
+- **Equilibrado / Desempenho (portátil, 720p + SGSR):** GPU ~38–45 ms, ~20–23 fps.
+- **CPU:** jogo ~12 ms, gr ~8–10 ms. A CPU não é o gargalo; a GPU é.
+- **Onde vai o tempo da GPU (build-6, Equilibrado):** ~30 ms nos passes + 6–9 ms entre eles.
+  - O mais caro são passes de tela cheia de 1 desenho em meia resolução: 960x540 RGBA16F (formato 97), 960x540 B10G11R11 (122) e 480x270 R8 (9), de 2 a 7 ms cada.
+  - Hipótese: esses shaders rodam em 32 bits no driver da Arm (DM_NR_FS_RELAXED=0 em Auto, por causa das chamas brancas no Galar).
+- **Já existe e está ligado:** render area pelo que se desenha (DM_GR_AREA), store NONE e hoist de dispatches. Reduzir resolução quase não ajuda no Mali.
+- **Texturas:** no G615 com driver antes de r49, o BC é descomprimido para RGBA (Q_G615_SAFE, `nr_quirk.c` nr_quirk_g615), ~1 GB de imagens. O app usou até ~1 GB de swap.
+  Essa regra veio do G615 **MC2** (#110). No MC6 o transcode para ETC2 / ASTC nunca foi testado.
+- **Cuidado:** a numeração dos passes no modo por posição (DM_NR_PASSGPU=1) muda entre submissões, então a atribuição a um passe específico é aproximada.
+  O modo por tipo (DM_NR_PASSGPU=2) agrupa por tamanho e formato e conta o tempo entre passes; o menu ainda não oferece "2".
+
+## Pendente (o usuário vai mandar)
+Dois testes no build-6, um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
+- **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
+- **B:** Texturas em Auto e Avançado → Precisão dos shaders → **Misto** (DM_NR_FS_RELAXED=1). Ver se aparecem chamas ou brilhos brancos.
+
+O que ajudar vira padrão no quality_tier do MT6897 (`android_main.c`, bloco do mt6897 / mt6896, sempre com `n < 24`).
+
+## Adiado
+60 fps / frame generation: o usuário pediu para focar nos testes primeiro.
