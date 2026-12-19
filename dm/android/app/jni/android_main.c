@@ -929,7 +929,13 @@ static void quality_tier(void) {
     int slider = rc && *rc && !DM_PORT_ARCEUS, res_own = res_env || slider;
     // Not on Legends: Arceus (phone 12-05, int14 on the S25+): auto plus SGSR left the 3D picture black (the HUD drew), and auto without SGSR cost the pacing
     //   (247 frames in 10 s, 106 uneven, against a locked 300 with the tier off). Arceus keeps its fixed scale (heat_boot's nr_res_host 0.67) until both are found
-    if (!res_env && !DM_PORT_ARCEUS) { struct qt_set r[4]; int k = qt_res_settings(tier, r); g_res_auto_ok = 1;   // (the slider back on Auto while playing: auto again)
+    // Scarlet Native X6 Pro: no automatic resolution under the game's own on the Dimensity 8300 / 8350. With it the fps guard's handheld 720p went down to 70 %
+    //   of that (~504p): a blocky picture (the player: "os gráficos estão horríveis"), and on the X6 Native (Sword) the scale gained no fps there: the Mali's
+    //   per-pass cost was the limit, not pixels. The 3D render scale slider (DM_RES_CAP) or DM_NR_RES_SCALE=auto in env.txt still set one
+    int x6_nores = 0; { char mm[PROP_VALUE_MAX]; size_t k = 0; for (; model[k] && k + 1 < sizeof mm; k++) mm[k] = (char)tolower((unsigned char)model[k]); mm[k] = 0;
+      x6_nores = DM_PORT_PALDEA && (!strncmp(mm, "mt6897", 6) || !strncmp(mm, "mt6896", 6)); }
+    if (x6_nores && !res_own) fprintf(stderr, "boot: quality tier: automatic resolution left out on the Dimensity 8300 / 8350 (Scarlet Native X6 Pro: 720p stays 720p)\n");
+    if (!res_env && !DM_PORT_ARCEUS && !(x6_nores && !slider)) { struct qt_set r[4]; int k = qt_res_settings(tier, r); g_res_auto_ok = 1;   // (the slider back on Auto while playing: auto again)
         for (int i = 0; i < k; i++) if (!slider || strcmp(r[i].env, "DM_NR_RES_SCALE")) q[n++] = r[i]; }   // (a held percentage: the tier's floor only, for Auto later)
     for (int i = 0; i < n; i++) {
         const char *cur = getenv(q[i].env); int lt = lite && (!strcmp(q[i].env, "DM_SHADOWS") || !strcmp(q[i].env, "DM_DRAW_DIST"));
