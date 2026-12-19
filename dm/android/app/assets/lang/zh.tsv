@@ -1,0 +1,907 @@
+# Galar Native app text, zh (Simplified Chinese): English TAB translation. Contributed in Galar-Native-Android #401
+%d s without a touch	%d 秒无触摸
+%s %s is available. Open the menu, then About, to install it.	发现 %s %s。打开菜单，进入关于页面即可安装。
+%s deleted. Now playing as %s.	已删除 %s，当前切换为 %s。
+%s has no file named main: it is not an ExeFS folder.	%s 内缺少 main 文件，不是 ExeFS 文件夹。
+%s is empty.	%s 为空。
+%s settings	%s 的设置
+%s starts %s again from the beginning. The current save is kept as a backup, and Restore the previous save brings it back. Only one backup is kept: an older one is deleted.	%s 将重新开始 %s。当前存档会备份，可以通过恢复存档取回；仅保留一份备份，旧备份会被清除。
+%s: from the next start.	%s：下次启动生效。
+%s: its built-in controls are used. Hold − and + together for 1 s for the menu.	%s：使用内置控制器。同时按住 − 和 + 一秒即可打开菜单。
+%s: update %s	%s：更新 %s
+(not set up)	（未设置）
++ works as on the console	加号按键和主机端行为一致
+100 % (as on the Switch)	100%（和 Switch 一致）
+1080p, as the game is made	1080p，游戏原始分辨率
+1440p: sharper, but heavier on the GPU (fewer fps, a warmer phone)	1440p：画面更清晰，但 GPU 负载更高（帧率下降，手机更容易发热）
+1440p: sharper, but heavier on the GPU (fewer fps, a warmer phone; from the next start)	1440p：更清晰，但 GPU 负载更高，帧率下降、发热增加（下次启动生效）
+16:9, as the game is made	16:9（游戏原始比例）
+20:9, for a widescreen mod	20:9（宽屏模组专用）
+2x: one picture between each two of the game's frames (30 fps moves like 60)	2 倍：游戏两帧之间生成一帧（30 fps 拥有 60 fps 的观感）
+30 fps, as the game is made	30 fps（游戏原始帧率）
+3D render scale	3D 渲染缩放
+3x: two pictures between each two frames (like 90 fps; even on a 90 Hz screen only)	3 倍：两帧之间生成两帧（等效 90 fps；仅 90 Hz 屏幕可均匀输出）
+4x: three pictures between each two frames (like 120 fps; needs a 120 Hz screen and a fast GPU)	4 倍：两帧之间生成三帧（等效 120 fps；需要 120 Hz 屏幕与高性能 GPU）
+50 %: the 3D at half size, the coolest and fastest (text and menus stay sharp)	50%：3D 尺寸减半，发热最低、速度最快（文字菜单保持清晰）
+60 fps (experimental: needs a fast phone)	60 fps（实验性：需要高性能手机）
+60 fps: smoother; drops to 720p when needed to hold 60 (with Graphics on Auto or Adaptive)	60 fps：更流畅；为维持 60 帧必要时降为 720p（图像设置为自动 / 自适应时）
+720p: lightest, for phones that cannot hold 30 (from the next start)	720p：最轻量，适合跑不稳 30 帧的设备（下次启动生效）
+A recent Mesa Turnip package for Adreno usually fixes this: choose its .zip as the graphics driver.	新版 Adreno 的 Mesa Turnip 驱动包通常可以修复；选择该 .zip 作为图形驱动。
+AMD FidelityFX Super Resolution 1: edge-aware upscaling, then sharpening (Sharpness sets how much)	AMD FSR 1：边缘感知放大，随后锐化（锐度调节强度）
+About	关于本应用
+Adaptive	自适应
+Adaptive: High, a lighter picture while the phone is hot or slow	自适应：默认高画质，手机发热或卡顿则切换轻量化画面
+Add	添加
+Add %s to the home screen	将 %s 添加到主屏幕
+Add DLC	添加 DLC
+Add a player	新增玩家
+Added %s. Their game starts from the beginning.	已添加 %s，游戏从头开始。
+Adding %d shader(s) the game made last time...	正在添加上次游戏生成的 %d 个着色器……
+Additions	加法
+Additions: every add / subtract result is limited. If the white goes away, tell us	加法：限制加减结果；白屏消失请反馈
+Allow access to all files so the app can read your game folders where they are.	请授予全部文件访问权限，以便应用直接读取游戏目录。
+Almost done with this step: its last part shows no progress and can take several minutes.	本步骤即将完成；最后阶段不会显示进度，可能耗时数分钟。
+An unofficial build cannot update itself to an official release. Uninstall it and install the official app to get updates.	非正式编译版无法升级为官方版本。如需接收更新，请卸载后安装官方版。
+Android stopped the setup to free memory: going on from where it was (%s of 3)...	Android 为释放内存中断初始化：从断点继续（%s / 3）……
+Animated models: a render target for their capture	动画模型：捕获用渲染目标
+App folder	应用目录
+App folder: Android/data, as before	应用目录：沿用旧路径 Android/data
+Applies next start	下次启动生效
+As on the Switch	和 Switch 一致
+Auto	自动
+Auto (the phone's language)	自动（跟随系统语言）
+Auto: 2x, light (the game's frame rate shown doubled)	自动：2 倍，轻量化（游戏帧率显示翻倍）
+Auto: a quick test at each start on ARM's driver decides (the log says which)	自动：ARM 驱动每次启动快速检测决定（日志会记录）
+Auto: as many as the screen's rate allows (a 30 fps game: 4x at 120 Hz, 3x at 90 Hz, 2x at 60 Hz)	自动：按屏幕刷新率最大化倍率（30 fps 游戏：120 Hz 为 4 倍、90 Hz 为 3 倍、60 Hz 为 2 倍）
+Auto: as the Graphics setting decides	自动：跟随图像设置
+Auto: compact on GPUs without BC (Mali, Xclipse, PowerVR), converted once and kept	自动：不支持 BC 的 GPU（Mali、Xclipse、PowerVR）将一次性转为压缩格式并保存
+Auto: fewer on Adreno, one before every pass on other GPUs	自动：骁龙设备较少，其他 GPU 在每次渲染通道前执行一次
+Auto: off for this phone (HD texture mods need 12 GB of memory)	自动：本机关闭（高清贴图模组需要 12 GB 内存）
+Auto: on for Adreno, Mali, PowerVR and Xclipse GPUs, off for others	自动：Adreno、Mali、PowerVR、Xclipse GPU 开启，其余关闭
+Auto: on for a Mali-G615 on ARM's driver older than r49, which needed it to start	自动：r49 之前 ARM 驱动上的 Mali‑G615 开启（启动必需）
+Auto: on for this phone	自动：本机启用
+Auto: on with ARM's driver (v0.52)	自动：ARM 驱动 v0.52 开启
+Auto: on with ARM's driver (v0.57)	自动：ARM 驱动 v0.57 开启
+Auto: on with ARM's own Mali driver for Sword / Shield; the game checks the picture while you play and moves to the second fix if it stays white	自动：剑 / 盾 使用 ARM 原生 Mali 驱动时开启；游戏运行中校验画面，如果依旧白屏自动切换第二种修复
+Auto: on with PanVK (black patches), off with the phone's own Mali driver	自动：PanVK 开启（会出现黑斑），本机 Mali 驱动关闭
+Auto: this phone gets %s	自动：本机使用 %s
+Auto: this phone gets %s (%s)	自动：本机使用 %s（%s）
+Auto: this phone gets %s fps	自动：本机 %s fps
+Auto: this phone gets %s fps (%s)	自动：本机 %s fps（%s）
+Auto: used when the game finds that the first fix did not take on ARM's own Mali driver	自动：检测到第一种修复无效时启用（ARM 原生 Mali）
+Auto: what the Graphics setting gives, lowered by itself when the phone is hot	自动：跟随图像设置，发热自动降档
+Back	返回
+Back to the game	返回游戏
+Background	后台
+Balanced	均衡
+Balanced: the best picture this phone holds at a steady frame rate	均衡：本机可以稳定帧率运行的最高画质
+Barriers between passes	通道隔离
+Battery saver	省电
+Battery saver: a cooler phone and a longer battery: 30 fps on Auto, a lighter picture, and it eases off sooner when the phone warms up	省电：降低发热、延长续航；自动锁定 30 fps，轻量化画面，升温后更快降负载
+Bright scenes in a wider format	使用宽格式渲染亮场景
+Bright scenes without compression	亮场景禁用压缩
+Bright scenes: two fixes for the white screen on ARM's own Mali driver. Auto lets the game pick one and check the picture by itself.	亮场景：修复 ARM 原生 Mali 驱动白屏的两套方案；自动模式由游戏自行选择并校验画面。
+Bug reports	问题反馈
+Button size	按键尺寸
+By label	按标识
+By label (the button marked A is A)	按标识（标为 A 的按键即为 A）
+By position	按位置
+By position, as on a Switch pad	按位置（和 Switch 手柄一致）
+Camera sensitivity	相机灵敏度
+Cancel	取消
+Capture a frame	捕获单帧
+Capturing in 3 seconds: close the menu.	三秒后开始捕获，请关闭菜单。
+Change player	切换玩家
+Check for updates	检查更新
+Checking…	正在检查…
+Choose	选择
+Choose a driver	选择驱动
+Choose a folder	选择文件夹
+Choose the save ZIP you edited or exported.	请选择编辑或导出的存档 ZIP 文件。
+Cinematic	电影
+Cinematic: stronger contrast, a slightly warm tone	电影：对比度更高，色调偏暖
+Clear	清空
+Close	关闭
+Close this menu within 3 seconds and stay where the problem shows: the next frame is saved, step by step, as pictures and notes in Download (a ZIP ending in frame-capture.zip). Attach it to your issue.	三秒内关闭菜单并停留在问题画面；下一帧将分步保存图片与备注到下载目录（frame-capture.zip），请将其附在反馈工单中。
+Closes the game completely	完全关闭游戏
+Colour	色彩
+Controller	控制器
+Controller buttons	控制器按键
+Controller buttons reset.	控制器按键已重置。
+Controllers only	仅控制器
+Controls	操作设置
+Copy shared data on the GPU	在 GPU 复制共享数据
+Copy the game's uniform data	复制游戏常量数据
+Could not add the new shaders (%s); the game still plays without them.	无法添加新着色器（%s）；缺少着色器游戏仍可运行。
+Could not add your mods' shaders (%s); the game still plays, some mod effects may not show.	无法添加模组着色器（%s）；游戏可以运行，但部分模组特效可能无法显示。
+Could not check for updates. Check the internet connection.	无法检查更新，请检查网络连接。
+Could not export the save: %s	存档导出失败：%s
+Could not import Lossless Scaling: %s	Lossless Scaling 导入失败：%s
+Could not import save data: %s	存档导入失败：%s
+Could not import the save: %s	存档导入失败：%s
+Could not install the mod: %s	模组安装失败：%s
+Could not prepare No reflections (%s); the game plays as it draws itself.	无法启用关闭反射（%s）；将使用游戏原始绘制方式运行。
+Could not read %s.	无法读取 %s。
+Credits	致谢
+DLC: %s	DLC：%s
+Default	默认
+Default: as the game draws it	默认：游戏原生绘制
+Delete	删除
+Delete %s?	确定删除 %s？
+Delete player	删除玩家
+Delete this mod	删除该模组
+Delete this mod from the phone?	要从本机删除该模组吗？
+Deleted: applies the next time you start the game.	已删除：下次启动游戏生效。
+Display	显示
+Divisions	除法
+Divisions: every division is limited. If the white goes away, tell us	除法：限制所有除法运算；如果白屏消失，请反馈
+Documents	文档
+Documents/%s/%s/save, for sync tools such as Syncthing. Your save is copied there at the next start; anything already there is kept as a backup. Needs All files access	Documents/%s/%s/save（供 Syncthing 等同步工具）；下次启动复制存档至此，原有文件备份保留，需要全部文件访问权限
+Done	完成
+Done: the game starts from the beginning. The old save is kept as a backup.	完成：游戏从头启动，原有存档已备份。
+Downloading the update: %d%%	正在下载更新：%d%%
+Drag	拖动
+Drag a control to move it, pinch to resize, double-tap to hide. Hold − for 2 s to save (hold + and − together to reset).	拖动控件移动，双指缩放调整大小，双击隐藏；长按 − 两秒保存（同时长按 + 和 − 重置）。
+Drag a control to move it. To resize one, touch it, then pinch with two fingers anywhere. Double-tap to hide. Hold − for 2 s to save (hold + and − together to reset).	拖动控件移动；调整大小：点击控件后在屏幕任意位置双指缩放；双击隐藏；长按 − 两秒保存（同时长按 + 和 − 重置）。
+Drag a control to move it. To resize one, touch it, then pinch with two fingers anywhere. Double-tap to hide. Hold − for 2 s to save (hold + to reset).	拖动控件移动；调整大小：点击控件后在屏幕任意位置双指缩放；双击隐藏；长按 − 两秒保存（长按 + 重置）。
+Drag: the camera follows the finger's movement and stops when it stops	拖动：视角跟随手指移动，手指停下视角停下
+Draw distance	绘制距离
+Dynamic	动态
+Dynamic: 60 where the phone can, 30 where it cannot, at the full picture; game speed stays right	动态：能跑 60 则 60，否则 30，画质不变，游戏速度正常
+Edge-run	边缘冲刺
+Edit notes	编辑备注
+Every pass	全部通道
+Every pass: the safest picture, slower	每次通道：画面稳定性最高，速度较慢
+Exact infinities in shaders	着色器精确无穷值
+ExeFS chosen. Now choose the RomFS folder.	已选中 ExeFS，请再选择 RomFS 文件夹。
+ExeFS: %s	ExeFS：%s
+Export save data	导出存档
+Exported %d save file(s).	已导出 %d 个存档文件。
+Exporting save data...	正在导出存档……
+FSR 1.0: AMD's upscaler, edge-aware enlarging then sharpening	FSR 1.0：AMD 超分辨率，边缘感知放大后锐化
+Fade after	渐隐延迟
+Far	远
+Far: trees, terrain detail and animation half as far again (from the next start)	远：树木、地形细节、动画绘制距离提升至 1.5 倍（下次启动生效）
+Faster camera: full speed with less of the stick	相机转向更快：小幅推动摇杆即可达到最大转速
+Faster rendering	加速渲染
+Faster rendering (experimental)	加速渲染（实验性）
+Fewer	减少
+Fewer: faster, the GPU stays busy; on Xclipse, Mali and PowerVR shadows may flicker	较少：速度更快，GPU 持续满载；在 Xclipse、Mali、PowerVR 设备上阴影可能闪烁
+Fill	铺满
+Fill the screen (stretched)	铺满屏幕（拉伸）
+Fixed	固定
+Fixed: the sticks stay where they are drawn, as on Joy-Cons	固定：摇杆位置固定，类似 Joy‑Con
+Float target	浮点渲染目标
+Float target: the lit scene stored in a 16-bit float picture instead of the packed one. If the white goes away, tell us	浮点渲染目标：亮场景保存为 16 位浮点图像而非压缩格式；白屏消失请反馈
+Floating	浮动
+Floating: touch anywhere on the left half to move (the stick comes to your thumb); drag on the right half to turn the camera	浮动：点击屏幕左半侧任意位置移动（摇杆跳到拇指处）；拖动右半侧转动视角
+For slow scenes: close this menu within 3 seconds and stay where the game is slow. Three frames' render passes, with their GPU time where the phone gives it, are saved in Download (a file ending in framegraph.txt). Attach it to your issue.	卡顿场景：三秒内关闭菜单并停留在卡顿位置；将保存三帧渲染通道（支持时附带 GPU 耗时）到下载目录 framegraph.txt，反馈时附上。
+For stretched or exploding polygons. Restart the game after changing it, and tell us on GitHub whether they're gone.	用于修复拉伸或炸裂多边形。修改后重启游戏，可以去 GitHub 反馈是否修复。
+Frame generation (experimental)	插帧生成（实验性）
+Frame rate	帧率
+Free software under the GNU GPL, version 3 or later (older parts also MIT). This notice must stay with every copy, and the source of every release is public.	GNU GPL v3 及更高版本自由软件（旧代码部分为 MIT）；该声明必须随副本保留，所有发行版源代码公开。
+Freed %s GB left over from an earlier setup.	释放上次初始化残留的 %s GB 空间。
+FristOneRR's PanVK driver supports this Mali: download its .zip from the developer's GitHub Releases and choose it as the graphics driver.	FristOneRR 的 PanVK 驱动支持该 Mali GPU；从作者 GitHub Releases 下载 .zip，选为图形驱动。
+Full	最高
+Full decode	完全解码
+Full decode: more memory, no conversion (Snapdragon is not affected either way)	完全解码：占用更多内存，无需转换（骁龙芯片不受影响）
+Full: the game's textures as they are	最高：保留游戏原始贴图
+GPU	GPU
+GPU memory reported to the game	上报给游戏的 GPU 内存
+Game	游戏
+Game files	游戏文件
+Graphics	图像
+Graphics driver	图形驱动
+HD textures	高清贴图
+Half	中等
+Half: large textures at half size, less memory and GPU work	中等：大型贴图缩小一半，降低内存与 GPU 负载
+Hide	隐藏
+Hide: the camera is turned with a finger only	隐藏：仅通过手指拖动转动视角
+High	高
+High: TV mode, 1080p, full effects	高：电视模式，1080p，全部特效开启
+How far grass and field details are drawn (from the next start). Lower: lighter and cooler. Higher: more detail in the distance, heavier on the GPU.	草地与场景细节绘制距离（下次启动生效）。调低：更轻快、发热更少；调高：远景细节更丰富，GPU 负载上升。
+How fast the right stick and the touch camera turn. Lower: slower and finer. Higher: full speed with less of the stick.	右摇杆与触控转向速度；越低转向越细腻缓慢，越高小幅推动即可满速。
+Import Lossless.dll	导入 Lossless.dll
+Import a mod (.zip)	导入模组（.zip）
+Import edited save data	导入已编辑存档
+Import save data	导入存档
+Imported %d save file(s) into %s (%s). Tap Play to load it; your current save is kept as a backup.	已导入 %d 个存档到 %s（%s）。点击开始游戏加载，当前存档已备份。
+Imported %d save file(s). Close the game and start it again to load it (your current save is kept as a backup).	已导入 %d 个存档。关闭并重启游戏即可加载（当前存档会备份保留）。
+Importing save archive...	正在导入存档……
+Inputs	输入
+Inputs: every value the vertex shader hands over is limited. If the white goes away, tell us	输入：限制顶点着色器输出；如果白屏消失，请反馈
+Install a driver package (.zip)	安装驱动包（.zip）
+Join	加入
+Keep playing	继续游戏
+Keep playing: the game and its sound go on in the background	继续游戏：游戏与声音在后台继续运行
+Keep the phone cooler: half the workers (setup takes longer)	降低发热：线程减半（初始化耗时变长）
+Keys	密钥
+L3 / R3 buttons	L3 / R3 按键
+Language	语言
+Last time, %s closed while starting its graphics on this phone's own driver (%s). 	上次 %s 使用本机自带驱动（%s）初始化图像时闪退。
+Leave room	退出房间
+Leaving the game	离开游戏时
+Left: Auto, the game's own resolution. Lower: cooler and faster, the 3D softer; text and menus stay sharp.	最左侧：自动（游戏原生分辨率）；调低：发热更低、速度更快，3D 画面变柔和；文字与菜单保持清晰
+Left: Auto, what the Graphics setting gives, lowered by itself when the phone is hot. Lower: cooler and faster, the 3D softer; text and menus stay sharp.	左侧：自动（跟随图像设置，发热降档）；档位越低越凉快越快，3D 画面变柔和，文字菜单清晰不变。
+Like rumble	跟随震动设置
+Like rumble: off when Rumble is Off	跟随震动设置：震动关闭时同步关闭
+Load order: higher wins	加载顺序：靠后优先
+Local play	本地联机
+Local play is back on this Wi-Fi from the next start.	下次启动后，可在此 Wi‑Fi 下使用本地联机。
+Locked for now	当前锁定
+Look for updates when the app starts: off	启动应用时检查更新：关闭
+Look for updates when the app starts: on	启动应用时检查更新：开启
+Lossless Scaling imported. Choose it under Frame generation.	已导入 Lossless Scaling，请在插帧选项中选择。
+Lossless Scaling pictures	Lossless Scaling 插帧倍率
+Lossless Scaling's frame generation can't run on this phone, so the app's own frame generation is used instead (see the log for why).	本机无法运行无损缩放帧生成，将改用应用自带帧生成（原因请查看日志）。
+Lossless Scaling: the in-between picture made by your own copy of Lossless Scaling's frame generation (sharper motion, needs a faster GPU)	Lossless Scaling：使用本地 Lossless Scaling 插帧生成中间画面（运动更锐利，需要高性能 GPU）
+Low	低
+Low: 3D at about 600p, lighter	低：3D 约 600p，轻量化
+Low: handheld mode, 720p, lighter	低：掌机模式，720p，轻量化
+Low: softer shadows, lighter on the GPU (from the next start)	低：阴影更柔和，降低 GPU 负载（下次启动生效）
+Lower specs	轻量化预设
+Lowest	最低
+Lowest: 3D at 960x540, coolest	最低：3D 为 960×540，发热最低
+Lowest: handheld mode, 3D at 960x540, coolest	最低：掌机模式，3D 为 960×540，发热最小
+Lowest: shorter draw distance and no shadows	最低：缩短渲染距离，关闭阴影
+Lowest: soft shadows near you only, far shadows off: the lightest (from the next start)	最低：仅近处有柔和阴影，关闭远景阴影，性能最优（下次启动生效）
+Mali driver (PanVK) options	Mali 驱动（PanVK）选项
+Mali: a test switch in the settings (%s) overrides the white-screen fix	Mali：设置调试开关（%s）优先级高于白屏修复
+Mali: a test switch in the settings overrides the white-screen fix	Mali：设置中的调试开关优先级高于白屏修复
+Mali: neither white-screen fix took; the next start offers the PanVK driver	Mali：两套白屏修复均失效；下次启动推荐 PanVK 驱动
+Mali: the white-screen fix did not take; the next start tries the other fix again	Mali：白屏修复无效；下次启动尝试另一套方案
+Mali: the white-screen fix did not take; trying the second fix at the next start	Mali：白屏修复无效；下次启动尝试第二种方案
+Memory	内存
+Merge render passes	合并渲染通道
+Min / max as on the Switch	与 Switch 保持相同最小 / 最大值
+Mod "%s" installed (%d files). It is used from the next start.	已安装模组「%s」（%d 个文件），下次启动生效。
+Mode	模式
+Model tests (Adreno)	模型测试（骁龙）
+Mods	模组
+Mods (%d)	模组（%d）
+Mods change from the next start.	模组修改下次启动生效。
+Move down	下移
+Move the files instead	改为移动文件
+Move the touch controls	调整触控按键位置
+Move them	移动
+Move up	上移
+Move your files instead?	是否改为移动文件？
+Moving your files into the app...	正在将文件移入应用目录…
+Multiplies	乘法
+Multiplies: every multiply result is limited. If the white goes away, tell us	乘法：限制所有乘法结果；白屏消失请反馈
+Multiply-adds	乘累加
+Multiply-adds: every fused multiply-add result is limited. If the white goes away, tell us	乘累加：限制乘累加结果；白屏消失请反馈
+NaN fix	NaN 修复
+NaN fix + textures	NaN 修复 + 贴图
+NaN fix + textures: the same, and broken values read from textures become 0 too. Tell us how it looks	NaN 修复 + 贴图：同上，贴图读取的异常值同样置零；请反馈效果
+NaN fix: broken values the shaders write become 0 instead of turning the picture white. Tell us how it looks	NaN 修复：着色器输出异常值置零，避免画面变白；请反馈效果
+Natural	自然
+Natural: the colours as the game draws them	自然：游戏原始色彩
+Near	近
+Near: trees and detail closer, fewer people and Pokémon loaded: lighter (from the next start)	近：树木、细节只在近处加载，减少载入的人物与宝可梦，性能更轻（下次启动生效）
+New player	新建玩家
+No game files come with this app; yours never leave the phone.	本应用不附带游戏文件，你的文件不会传出本机。
+No mods yet.	暂无模组。
+No notes.	无备注。
+No reflections	关闭反射
+No replacement driver supports this GPU yet. Please report it with the log in Documents, in the app's Logs folder (the -log-previous.txt file), so the app can be fixed for it.	暂无适配该 GPU 的替代驱动。请将文档目录下应用 Logs 文件夹中的日志（-log-previous.txt）一并提交反馈，以便适配。
+Normal	标准
+Normal: as the game is made	标准：游戏原生设置
+Not used:	未使用：
+Notes	备注
+Nothing was chosen. Try again, through the phone's own storage.	未选中任何内容，请从手机内置存储重新选择。
+Now playing as %s.	当前使用 %s 游玩。
+Off	关闭
+Off at 30 fps: frame generation needs the game at a locked 60 fps (Performance → Frame rate: 60).	30 fps 下关闭：插帧需要游戏稳定锁定 60 fps（性能 → 帧率：60）。
+Off for every phone until the game holds a solid frame rate without it. It comes back after that.	在游戏能够稳定帧率前，全机型关闭；之后会重新开放。
+Off until the next start (see the log for why).	本次启动关闭（原因见日志）。
+Off: applies the next time you start the game.	关闭：下次启动游戏生效。
+Off: as before v0.35	关闭：同 v0.35 之前
+Off: even at its lightest it cost the game its own frames here (down to %s fps). Switch it off and on to try again.	关闭：即使最低预设，此处也会挤占游戏帧率（降至 %s fps）；开关一次重试。
+Off: every render target change starts a new pass	关闭：每次切换渲染目标都新建通道
+Off: no L3 / R3 on screen (a controller's stick buttons still work)	关闭：屏幕不显示 L3 / R3（手柄摇杆按压仍可用）
+Off: no full-screen animation as a strong or agile style move starts (it left grey boxes on many phones); the moves work as before	关闭：力招、速招启动时取消全屏动画（很多设备会出现灰块）；招式功能不变
+Off: plain multiplies, as before v0.74	关闭：基础乘法运算，同 v0.74 之前版本
+Off: the GPU reads the game's uniform data directly (a test for invisible characters and Pokémon; if the game then closes at start, set Auto again)	关闭：GPU 直接读取游戏常量数据（用于排查角色、宝可梦消失；启动闪退则切回自动）
+Off: the framebuffer compression the driver chooses	关闭：保持驱动默认帧缓冲压缩
+Off: the game says local play is unavailable.	关闭：游戏将提示本地联机不可用。
+Off: the game's own textures (your HD texture mods stay installed)	关闭：使用原生贴图（高清贴图模组保留安装）
+Off: the graphics work runs on the game's own thread	关闭：图像运算在游戏主线程执行
+Off: the ground's full lighting detail (purple shadows in places)	关闭：保留全部地面光影细节（部分场景会出现紫影）
+Off: the lit scene in its own packed format (R11G11B10F)	关闭：亮场景使用原生压缩格式（R11G11B10F）
+Off: the phone's full speed, which drops when it gets hot	关闭：设备全速运行，发热后降频
+Off: the shaders as before v0.52	关闭：使用 v0.52 之前的着色器
+Off: the shaders as before v0.57	关闭：使用 v0.57 之前的着色器
+Off: the stick only walks and runs	关闭：摇杆仅控制行走与慢跑
+Off: the world as the game draws it	关闭：游戏原始绘制效果
+Off: this GPU needs %s ms for each picture, more than the game can spare. Switch it off and on to try again.	关闭：该 GPU 渲染单帧需要 %s ms，超出游戏可分配时间；开关一次重试。
+Official build	正式构建版
+Official downloads: %s	官方下载：%s
+On	开启
+On this phone's own Mali driver (%s), %s drew its lit scenes white, and both of the app's fixes were tried at earlier starts without success.	在本机 Mali 驱动（%s）下，%s 的亮场景渲染变白，两套修复之前尝试均无效。
+On: L3 and R3 above the sticks (move them with Move the touch controls)	开启：摇杆上方显示 L3、R3（可在触控按键设置中拖动）
+On: a picture is made between each two of the game's frames, so 30 fps moves like 60. Only while the game holds its own frame rate; your input shows a little later	开启：在游戏帧之间生成中间画面，30 fps 获得 60 fps 观感；仅在帧率稳定时生效，操作会有轻微延迟
+On: a speed the phone can hold for hours, fewer slowdowns when hot	开启：长时间稳定的运行速度，发热时不容易降速
+On: applies the next time you start the game.	开启：下次启动游戏生效。
+On: data the game places off the driver's alignment is copied on the GPU, after what the GPU wrote before it, instead of on the CPU (a test for exploding polygons on older Adreno phones)	开启：游戏内不符合驱动对齐要求的数据，改为在 GPU 上复制，接续之前 GPU 的写入，而不走 CPU（针对老旧骁龙手机多边形炸裂的测试选项）
+On: each draw's uniform data is copied when it is recorded, instead of the GPU reading the game's memory directly	开启：录制时复制每次绘制的常量数据，GPU 不再直接读取游戏内存
+On: for a driver that skips the work of a pass with nothing to draw into (invisible characters and Pokémon)	开启：适合可以跳过空渲染通道的驱动（解决角色、宝可梦消失）
+On: fps, temperature, GPU, memory, battery	开启：帧率、温度、GPU、内存、电池信息
+On: link battles, trades and raids with phones on the same Wi-Fi.	开启：可和同一 Wi‑Fi 下的设备进行联机对战、交换、团战。
+On: push the stick past its ring to dash	开启：推动摇杆超出外圈即可冲刺
+On: shorter draw distance for Pokémon, people and trees, lighter shadows	开启：宝可梦、人物、树木渲染距离缩短，阴影轻量化
+On: smooth ground lighting, no purple shadows	开启：地面光影平滑，消除紫色阴影
+On: the controller's motor, else the phone's	开启：使用手柄震动马达，没有则使用手机震动
+On: the game's own animation (grey boxes on some phones)	开启：使用原生动画（部分设备出现灰块）
+On: the graphics work runs on its own thread, next to the game's. Not tested on every phone yet: if the game misbehaves, turn it off and tell us on GitHub	开启：图像运算在独立线程运行；尚未全机型验证，出现异常请关闭并在 GitHub 反馈
+On: the lit scene is drawn in a format with more room (RGBA16F instead of R11G11B10F), a test for white or flickering pictures; uses a little more memory	开启：亮场景使用余量更大的 RGBA16F（替代 R11G11B10F），用于测试白屏、闪烁；占用少量额外内存
+On: the lit scene keeps its format but is stored without the GPU's framebuffer compression (AFBC), a test for white pictures; uses more memory bandwidth	开启：保留亮场景格式，关闭 GPU 帧缓冲压缩（AFBC），白屏测试；占用更高内存带宽
+On: your HD texture mods load (more memory, slower area loads)	开启：加载高清贴图模组（占用更多内存，场景加载变慢）
+Online	在线
+Online room	在线房间
+Opacity	不透明度
+Or hold − for 3 s on a controller. Hold − and + together for 1 s to open this menu.	或者长按手柄 − 键三秒；同时按住 − 和 + 一秒打开本菜单。
+Or use the game from the %s app already on this phone (nothing to choose):	或者使用本机已安装的 %s 内的游戏（无需选择）：
+Order and notes	顺序与备注
+Output	输出
+Output: what each shader writes is limited. If the white goes away, tell us	输出：限制着色器写入值；白屏消失请反馈
+Overlay	悬浮层
+Own Lossless Scaling? Import its Lossless.dll (in the program's folder) to use its frame generation here.	拥有 Lossless Scaling？导入其目录内的 Lossless.dll，即可在此启用插帧。
+Pause	暂停
+Pause: the game stops while it is not on screen	暂停：不在前台时游戏停止运行
+Paused: the game runs at %s fps here, under its frame rate setting. It comes back on by itself once the game holds it again.	暂停插帧：当前帧率 %s，低于设定值；恢复稳定后自动开启。
+Paused: the game runs at %s fps here, under its own frame rate. Frame generation comes back on by itself once the game holds it again.	暂停插帧：当前游戏仅 %s fps，低于目标帧率；恢复稳定后插帧自动重新开启。
+Performance	性能
+Performance overlay	性能悬浮显示
+Performance: handheld: 720p and the game's lighter settings: cooler and steadier	性能优先：掌机模式，720p，轻量化预设，更稳、发热更少
+Performance: the 3D at 720p: cooler and steadier (the HUD and text stay sharp)	性能优先：3D 使用 720p，发热更低、更稳定（HUD 和文字清晰）
+Picture	画面
+Play	开始游戏
+Player %d	玩家 %d
+Player: %s	玩家：%s
+Player: %s. Players are changed on the setup screen, with the game closed.	玩家：%s。切换玩家需要关闭游戏，在部署界面操作。
+Playing as %s. Tap Play, or change the player below.	当前使用 %s 游玩。点击开始，或者在下方切换玩家。
+Please wait for the current setup or file copy to finish.	请等待当前初始化或文件复制完成。
+Power	功耗
+Preparing the ground's lighting (No reflections)...	正在生成地面光影（关闭反射）……
+Preparing...	准备中……
+Press a key…	请按下按键……
+Press the controller button for %s.	请按下分配给 %s 的手柄按键。
+Put each mod in its own folder in Android/data/%s/%s/mods/ — <mod>/romfs for files, <mod>/exefs for .pchtxt code patches (they must be made for %s %s).	每个模组单独放入 Android/data/%s/%s/mods/ 下文件夹；资源文件放在 <mod>/romfs，.pchtxt 补丁放在 <mod>/exefs（必须适配 %s %s）。
+Quality	画质优先
+Quality: docked: 1080p and the game's full effects	画质优先：主机模式，1080p，全部特效
+Quit	退出
+Quit the game	退出游戏
+Quit the game? Progress you have not saved in the game is lost, as on the console.	确定退出游戏？游戏内未存档进度将会丢失，和主机一致。
+Reading the shaders of your mods...	正在读取模组着色器……
+Ready. The setup log is in Android/data/%s/files/setup_work.	准备完成。初始化日志位于 Android/data/%s/files/setup_work。
+Ready: tap Play.	准备完毕：点击开始游戏。
+Record the frame's passes	录制渲染通道
+Recording in 3 seconds: close the menu.	三秒后开始录制，请关闭菜单。
+Remap controller buttons	重映射手柄按键
+Remap controller buttons (or hold − for 3 s)	重映射手柄按键（长按 − 三秒亦可）
+Rename	重命名
+Rename player	修改玩家名称
+Replaces %d of the same files as %s: that mod's are used (it is higher).	有 %d 个文件与 %s 同名，优先使用对方模组（排序靠后）。
+Replaces %d of the same files as %s: this mod's are used (it is higher).	有 %d 个文件与 %s 同名，优先使用本模组（排序靠后）。
+Reset all	全部重置
+Resolution	分辨率
+Restore	恢复
+Restore the previous save	恢复上一份存档
+Restore the previous save?	恢复上一份存档？
+Ride button	骑乘按键
+Right stick on screen	屏幕右摇杆
+RomFS chosen. Now choose the ExeFS folder.	已选中 RomFS，请再选择 ExeFS 文件夹。
+RomFS: %s	RomFS：%s
+Room: %s	房间：%s
+Rumble	震动
+Running for %s	已运行 %s
+SGSR	SGSR
+Save	保存
+Save data	存档
+Save folder	存档保存位置
+Save in the game first: the export is the last save the game wrote.	请先在游戏内存档；导出的是游戏最后保存的数据。
+Saved: applies the next time you start the game.	已保存：下次启动游戏生效。
+Saved: close the game and start it again, then use the game's local link options.	已保存：重启游戏后，即可使用游戏本地联机功能。
+Saves	存档
+Screen	屏幕
+Set the game up from your own game files. No game files come with this app; yours never leave the phone.	使用你自己的游戏文件部署游戏。本应用不附带游戏文件，你的文件不会传出本机。
+Set up	初始化
+Set up again	重新初始化
+Set up from the installed app	从已安装应用初始化
+Set up or manage a game	初始化 / 管理游戏
+Set up the game	初始化游戏
+Setting up	初始化
+Settings (picture, graphics, textures, controller buttons, touch controls, mods) are in the game: tap the menu button at the top left, or hold − on a controller for 3 seconds for the controller buttons.	设置（画面、图像、贴图、手柄按键、触控、模组）在游戏内；点击左上角菜单按钮，或长按手柄 − 三秒进入按键设置。
+Setup failed: %s	初始化失败：%s
+Setup is still running in the background. Wait a few minutes, then close and reopen the app to see whether it has finished.	初始化仍在后台运行，请等待数分钟，重启应用查看是否完成。
+Shadows	阴影
+Sharp	锐利
+Sharp: 2048 × 2048 shadow maps, more GPU work	锐利：2048 × 2048 阴影贴图，GPU 负载更高
+Sharp: the picture upscaled with sharpening (lighter settings keep their detail)	锐利：放大并锐化画面（轻量化设置也保留细节）
+Show	显示
+Show the license	显示许可证
+Signed with the %s release key.	使用 %s 的发布密钥签名。
+Slower camera: the right stick and the touch camera turn less	相机转向变慢：右摇杆与触控转向幅度降低
+Smooth	平滑
+Smooth: a plain stretch	平滑：简单拉伸放大
+Snapdragon Game Super Resolution (Qualcomm's upscaler)	骁龙游戏超分辨率（高通放大算法）
+Speed	速度
+Standard	标准
+Standard: 1024 × 1024, as the game is made	标准：1024 × 1024（游戏原始设定）
+Start anyway	强行启动
+Start over	从头开始
+Start over?	确定从头开始？
+Step %s of %s: %s	步骤 %s / %s：%s
+Stick	摇杆模式
+Stick: where the finger lands is the centre; hold it away to keep turning, faster the further	摇杆模式：落点为中心，按住拖动持续转向，离中心越远越快
+Stick: where the finger lands is the centre; hold it away to keep turning, faster the further (hold-to-lock-on is off)	摇杆模式：落点为中心，按住拖动持续转向，离中心越远越快；长按锁定关闭
+Sticks	摇杆
+Style move effects	招式风格特效
+Sustained performance	持续性能
+System	系统
+Tap + to call a ride Pokémon, swipe it left / right to change Pokémon	点击加号召唤骑乘宝可梦，左右滑动切换
+Tap Clear and choose your files again.	点击清空，重新选择文件。
+Tap a button, then press the controller key you want for it.	点击按键，再按下想要绑定的手柄键。
+Tap only	仅点击
+Tap or swipe	点击或滑动
+Texture format	贴图格式
+Textures	贴图
+Textures: every texture read is limited to a sane range. If the white goes away, tell us	贴图：限制贴图读取范围；如果白屏消失，请反馈
+That did not work: %s	操作失败：%s
+That name is taken.	该名称已被占用。
+The %s shortcut is on the home screen.	%s 的快捷方式已添加至主屏幕。
+The ExeFS and RomFS folders extracted from your own game, with the update included. Choose the folder that holds both, or each one in turn.	从你的游戏提取的 ExeFS、RomFS（已打上更新）。可以选择同时包含二者的文件夹，或者依次单独选择。
+The PanVK driver draws the game on many Mali phones: download its .zip and choose it as the graphics driver.	PanVK 驱动可以在大量 Mali 设备上正常渲染；下载其 .zip，选为图形驱动。
+The app can't read %s. Allow it access to all files in Android's settings, then choose the folder again.	应用无法读取 %s，请在安卓设置中授予全部文件权限后重新选择文件夹。
+The backup becomes the save again, and the save you have now becomes the backup, so you can switch back.	备份将成为当前存档，现在的存档转为备份，可以来回切换。
+The downloaded file is not an official %s release, so it was not installed.	下载文件不是 %s 的官方发行包，不予安装。
+The game closed while starting its graphics	图像初始化时游戏闪退
+The last setup translated only part of the game's shaders, so parts of the game were not drawn. Tap Set up once more: it finishes them (the ones already done are kept).	上次初始化只转换了一部分着色器，导致部分画面无法渲染；再次点击初始化即可补全（已转换部分保留）。
+The new driver is used from the next start.	新驱动下次启动生效。
+The phone's own driver	本机自带驱动
+The phone's own driver: from the next start.	本机自带驱动：下次启动生效。
+The previous save is back.	已恢复之前的存档。
+The saves of %s in every game in this app are deleted for good. Export them first if you want to keep them.	%s 在本应用全部游戏里的存档将会永久删除。想要保留请先导出存档。
+The setup log is in Android/data/%s/files/setup_work.	初始化日志位于 Android/data/%s/files/setup_work。
+The update could not be downloaded: %s	更新下载失败：%s
+The update could not be installed: %s	更新安装失败：%s
+The update is ready: confirm the installation on the screen that opens.	更新包已准备就绪，请在弹出页面确认安装。
+There is no save yet: the game already starts from the beginning.	暂无存档，游戏本来就是从头开始。
+There isn't room for a copy of your game files. The setup can move your RomFS and DLC folders into the app instead: nothing is copied, but they leave the folder you chose, and uninstalling the app deletes them. If the setup fails, they are moved back.	没有足够空间复制游戏文件。安装流程可以直接把 RomFS 和 DLC 文件夹移入应用：不会复制，但文件会移出原目录；卸载应用会删除这些文件，如果部署失败，文件会自动移回原处。
+Third-party code	第三方代码
+This app version translates the game's shaders differently: choose your files and press Set up the game again (the save data is kept).	本版本着色器转换方式变更；重新选择文件并初始化游戏（存档保留）。
+This copy was not signed by the %s project (signer %s). It may have been changed.	本副本没有 %s 项目签名（签名者：%s），可能经过修改。
+This folder can't be read. Choose it through the phone's own storage (not Recent or Downloads).	无法读取该文件夹，请从手机内置存储选择，不要使用最近文件或者下载目录。
+This is the latest version.	已是最新版本。
+This launcher cannot add shortcuts: long-press the app's icon for %s.	该启动器无法添加快捷方式：长按应用图标选择 %s。
+This phone: %s	本机：%s
+This takes a long time on a phone: keep this screen open, ideally plugged in.	手机端耗时较长，请保持本页面，建议插上电源。
+This version translates the game's shaders differently: updating them now. Your files aren't needed and your save is kept. Keep this screen open; it takes about as long as the shader step of a setup.	本版本着色器转换逻辑变更，正在更新；无需游戏文件，存档保留；保持页面打开，耗时与初始化着色器阶段相近。
+Touch camera	触控视角
+Touch camera sensitivity	触控视角灵敏度
+Touch controls	触控按键
+Touch controls: look	触控按键：外观
+Try one at a time, restart the game, and tell us on GitHub whether the picture changed (a capture helps).	逐项测试并重启游戏，在 GitHub 反馈画面是否变化（附带截图更佳）。
+Turnip options	Turnip 选项
+Turnip options (from the next start)	Turnip 选项（下次启动生效）
+Type a name.	输入名称。
+Unofficial build	非正式构建版
+Unofficial build: not supported. Official %s releases come only from %s/releases.	非正式构建：无官方支持。%s 的正式版仅发布于 %s/releases。
+Up to 60 fps: smoother where the phone can, the game keeps its real speed	最高 60 fps：设备性能足够则更流畅，游戏运行速度保持正常
+Update now	立即更新
+Updates	更新
+Updating the shaders	正在更新着色器
+Updating the shaders for this app version: your files aren't needed and your save is kept.	正在为本版本更新着色器；无需游戏文件，存档保留。
+Upscaling	超分辨率放大
+Use the phone's own driver	使用本机自带驱动
+Version %s is available. The game closes when the update installs, so save first.	发现版本 %s。安装更新时游戏会关闭，请先存档。
+Very far	非常远
+Very far: trees, terrain detail and animation twice as far: heavier on the GPU (from the next start)	非常远：树木、地形细节、动画绘制距离提升至 2 倍，GPU 负载增加（下次启动生效）
+Vibrant	鲜艳
+Vibrant: muted colours lifted, a touch more contrast (less grey haze)	鲜艳：提升暗淡色彩，小幅增加对比度，减少灰雾
+Vibrate on press	按键震动
+Wait for the current setup to finish.	等待当前初始化完成。
+Welcome! To play, set up %s from your own game files. It takes two steps.	欢迎！游玩需要使用你自己的游戏文件部署 %s，一共两步。
+Where do mods go?	模组存放路径？
+White screen on this phone's own driver	本机驱动下出现白屏
+White screen tests (Mali)	白屏测试（Mali）
+White-screen probe	白屏调试
+Who is playing?	选择游玩玩家
+Widescreen	宽屏
+Widescreen: the game's camera made as wide as your screen, nothing stretched (Sword / Shield 1.3.2; the HUD is stretched)	宽屏：游戏视角拉伸至屏幕宽度，画面不拉伸（剑 / 盾 1.3.2；HUD 会拉伸）
+Widescreen: the game's camera made as wide as your screen, nothing stretched; the HUD stays 16:9 in the middle	宽屏：视角拉满屏幕宽度，画面不拉伸；HUD 保持居中 16:9
+Your current save is kept as a backup.	当前存档已备份保留。
+Your files are %s: setting it up...	文件为 %s：正在初始化……
+Your game files	游戏文件
+copy the game files	复制游戏文件
+default	默认
+find the mods' shaders	检索模组着色器
+find the shaders	检索着色器
+finish	完成
+free	空闲
+hot	高温
+never fade	不渐隐
+none chosen	未选择
+none chosen (.nsp / .xci: base game, update %s, DLC)	未选择（.nsp / .xci：本体、更新包 %s、DLC）
+off	关闭
+or	或者
+pack the shaders	打包着色器
+read the captured shaders	读取已捕获着色器
+rewrite the code	重写代码
+room code	房间码
+shares files with %d other mod(s)	与另外 %d 个模组存在文件冲突
+the game's own (100 %)	游戏原生（100%）
+the phone's own Vulkan driver	本机自带 Vulkan 驱动
+translate %s shaders	转换 %s 个着色器
+translate the shaders	转换着色器
+warm	偏热
+%s is not a Switch game file (.nsp, .xci or .nup).	%s 不是 Switch 游戏文件（.nsp、.xci 或 .nup）。
+A Switch 2 dump (.nup) is one file that holds the whole game: choose it alone. It needs no keys.	Switch 2 转储（.nup）是包含整个游戏的单个文件：请只选择它。不需要密钥。
+not needed for a .nup file	.nup 文件不需要
+A .nup file holds the whole game: choose it alone. Tap Clear, then choose only the .nup file.	.nup 文件包含整个游戏：请只选择它。点击“清空”，然后只选择 .nup 文件。
+ + title.keys	 + title.keys
+%s fps	%s fps
+%s holds no cheats for this game version (it is named after another build).	%s 中没有适用于此游戏版本的金手指（文件名对应其他版本）。
+%s is compressed (NSZ): decompress it to .nsp / .xci first, then choose that.	%s 是压缩格式（NSZ）：请先解压为 .nsp / .xci，再选择解压后的文件。
+%s is free and will stay free. If you enjoy it and want to say thanks, you can buy the developer a coffee. It's never required.	%s 免费，并将一直免费。如果你喜欢它，想表达谢意，可以请开发者喝杯咖啡，完全自愿。
+%s is incomplete: it holds %s of its %s MB. It was cut short while being copied or downloaded: copy the whole file again.	%s 不完整：%s MB，应为 %s MB。复制或下载时中断了，请重新完整复制该文件。
+%s is not a game file: choose it under Your keys.	%s 不是游戏文件：请在“你的密钥”中选择它。
+%s is not a key file: choose prod.keys (and title.keys).	%s 不是密钥文件：请选择 prod.keys（以及 title.keys）。
+%s quality suits this phone: nothing changes.	%s 画质适合这台手机：无需更改。
+(kept in the app's private storage)	（保存在应用私有存储中）
+(the files of your last setup)	（上次初始化的文件）
++1 day	+1 天
++1 hour	+1 小时
+40 fps, held steady; game speed stays right (needs a 120 Hz screen)	40 fps，稳定保持；游戏速度正常（需要 120 Hz 屏幕）
+70 % (default)	70%（默认）
+A copy of your save from each of the last 8 starts that played	保留最近 8 次有游玩的启动时的存档副本
+A copy of your save is made each time the game starts after you played. Put one back and the game uses it from the next start; your current save is kept as a backup too.	每次游玩后启动游戏时，都会备份一份存档。放回其中一份，游戏会在下次启动时使用它；当前存档也会作为备份保留。
+Add cheats	添加金手指
+Added %d shader(s) the game makes itself: restart the game to see everything	已添加 %d 个游戏自行生成的着色器：重启游戏即可完整显示
+All before playing	全部在游玩前
+Allow access to all files so the app can read your dump where it is (it is several GB; nothing is copied).	请允许访问所有文件，应用才能直接读取你的转储文件（有数 GB，不会被复制）。
+Always	始终
+Always on	始终开启
+Always: turning the phone turns the camera	始终：转动手机即转动视角
+Android hides Android/data from most file managers on the phone; a PC over USB shows it. Saves in Documents (Saves → Save folder) are visible everywhere.	Android 会对大多数手机文件管理器隐藏 Android/data；用 USB 连接电脑即可看到。文档中的存档（存档 → 存档保存位置）在任何地方都能看到。
+At a Max Raid Den: Invite Others (Local play on Solo), then Reroll den: a day on, out of the lobby and back to the den with a new Pokémon. − and R on a controller.	在极巨巢穴：选“邀请其他人”（本地联机设为“单人”），然后点“重置巢穴”：日期加一天，退出大厅并带着新的宝可梦回到巢穴。手柄操作：− 加 R。
+Auto egg-walk	自动孵蛋行走
+Auto egg-walk off	自动孵蛋行走已关闭
+Auto egg-walk on: get on the bike; any button stops it	自动孵蛋行走已开启：请骑上自行车；按任意键停止
+Auto: 40 fps (30 on a screen without 120 Hz)	自动：40 fps（不支持 120 Hz 的屏幕为 30）
+Auto: as the game is made on a fast phone, lighter on the others (from the next start)	自动：高性能手机按游戏原始设置，其他手机更轻量（下次启动生效）
+Auto: as the game is made, on every phone (from the next start)	自动：所有手机均按游戏原始设置（下次启动生效）
+Auto: the new renderer, or the older engine if the new one fails on this phone (from the next start)	自动：使用新渲染器；若新渲染器在本机失败则改用旧引擎（下次启动生效）
+Back to phone time	恢复手机时间
+Building the shaders before the game starts: %d / %d	游戏启动前正在构建着色器：%d / %d
+Buy me a coffee	请我喝咖啡
+Calibrate performance	校准性能
+Calibrating: close the menu and play normally for about two minutes. The result shows when it's done.	校准中：请关闭菜单，正常游玩约两分钟，完成后会显示结果。
+Calibration	校准
+Calibration done	校准完成
+Cheats	金手指
+Cheats (%d on)	金手指（已开启 %d 个）
+Cheats in the Atmosphère format ([Name], then its codes), made for %s %s. Files go in Android/data/%s/%s/cheats/.	Atmosphère 格式的金手指（[名称]，随后是代码），适用于 %s %s。文件放在 Android/data/%s/%s/cheats/。
+Cheats saved and switched on.	金手指已保存并开启。
+Check the graphics driver again	重新检测图形驱动
+Checking the graphics driver (once, a few seconds)…	正在检测图形驱动（仅一次，需几秒）…
+Choose game files	选择游戏文件
+Choose keys	选择密钥
+Clock	时钟
+Clock (den skip)	时钟（跳巢穴）
+Closes the game and opens it again: for settings that apply from the next start	关闭游戏并重新打开：用于下次启动才生效的设置
+Continue at once	立即继续
+Continue at once: your save loads by itself, unless you press a button first. From the next start	立即继续：自动读取存档，除非你先按键。下次启动生效
+Controller shortcuts: hold − and press Y for a screenshot, or X to show or hide the performance overlay.	手柄快捷键：按住 − 并按 Y 截图，按 X 显示或隐藏性能悬浮显示。
+Converting the textures for this phone's graphics chip (once, a few minutes)...	正在为本机图形芯片转换贴图（仅一次，需几分钟）……
+Copied: %s	已复制：%s
+Copy	复制
+Copying %d selected file(s) into app storage...	正在将已选的 %d 个文件复制到应用存储……
+Copying %d selected game file(s) into app storage; large files need extra free space...	正在将已选的 %d 个游戏文件复制到应用存储；大文件需要额外的可用空间……
+Could not convert the textures ahead (%s); the game converts them as they load.	无法提前转换贴图（%s）；游戏将在加载时转换。
+Could not copy the backup: %s	无法复制备份：%s
+Could not import game file: %s	无法导入游戏文件：%s
+Could not import the cheats: %s	无法导入金手指：%s
+Could not save the cheats: %s	无法保存金手指：%s
+Debug report ready	调试报告已就绪
+Debug reports and frame captures	调试报告与帧捕获
+Default: as the game uses them (shown in Legends: Arceus and Scarlet / Violet), or as you set them in Move the touch controls	默认：按游戏原样显示（传说 阿尔宙斯 和 朱 / 紫 中会显示），或按“调整触控按键位置”中的设置
+Delete %s from the phone?	要从手机中删除 %s 吗？
+Den reroll: a day on, out of the lobby and back to the den	重置巢穴：日期加一天，退出大厅并回到巢穴
+Each frame took %s ms of CPU and %s ms of GPU time (a frame has 33 ms at 30 fps).	每帧耗时：CPU %s ms，GPU %s ms（30 fps 下每帧为 33 ms）。
+Every shader this phone has used is built before the game starts, on all cores: a short wait, then nothing missing or stuttering	游戏用到的所有着色器会在启动前用全部核心构建完毕：稍等片刻，之后不会缺失或卡顿
+Fingers down: %d	按下的手指数：%d
+For screenshots: the HUD, prompts and menus are not drawn until you show them again. − and L on a controller. Touch: back here and tap Show.	用于截图：再次显示前，HUD、提示和菜单都不会绘制。手柄操作：− 加 L。触屏：返回此处点“显示”。
+Frame rate and resolution	帧率与分辨率
+GPU crash tracing	GPU 崩溃追踪
+Game clock	游戏时钟
+Game clock: +%d d	游戏时钟：+%d 天
+Game clock: phone time	游戏时钟：手机时间
+Game file(s) copied into app storage and selected.	游戏文件已复制到应用存储并选中。
+Game running	游戏运行中
+Game slow or the phone hot? ☰ → Performance → Calibrate performance picks the quality this phone holds.	游戏卡顿或手机发热？☰ → 性能 → 校准性能，可选出本机能稳定保持的画质。
+Get on the bike in an open spot, then turn it on: the player rides in circles and every egg in the party hatches (nicknames skipped). Any button stops it. − and ZL on a controller.	在空旷处骑上自行车，然后开启：玩家会绕圈骑行，队伍中所有蛋都会孵化（跳过昵称）。按任意键停止。手柄操作：− 加 ZL。
+Graphics engine	图形引擎
+Gyro aiming	体感瞄准
+Hidden	已隐藏
+Hide the HUD	隐藏 HUD
+Hide: no ZL / ZR on screen (a controller's still work)	隐藏：屏幕不显示 ZL / ZR（手柄按键仍可用）
+How much the upscaler sharpens the picture. Lower: softer, less shimmer on edges and grass. Higher: crisper detail.	放大器对画面的锐化程度。调低：更柔和，边缘和草地闪烁更少；调高：细节更清晰。
+Import a cheat file (.txt)	导入金手指文件（.txt）
+Imported %d cheat(s) from %s. Tap one to switch it on.	已导入 %d 个金手指，来自 %s。点按其中一个即可开启。
+In a den lobby	在巢穴大厅
+It could also hold about %d fps (Frame rate in the menu).	本机也能达到约 %d fps（菜单中的帧率）。
+Keep unused depth in tile memory	不使用的深度数据保留在 tile 内存中
+Last time, the game stopped (%s). A debug report collects the logs and Android's crash record into one file for a GitHub issue. No game files or saves are included.	上次游戏意外停止（%s）。调试报告会把日志和 Android 的崩溃记录收集到一个文件中，用于提交 GitHub 问题。不含游戏文件和存档。
+Later	稍后
+Local play (Online) must be on Solo or On for Invite Others to open.	要打开“邀请其他人”，本地联机（在线）必须设为“单人”或“开启”。
+Local play: Solo	本地联机：单人
+Logs, Android's crash records and this phone's GPU and driver details in one file in Download (a ZIP ending in debug-report.zip), and a GitHub issue with them filled in. No game files or saves.	日志、Android 崩溃记录以及本机 GPU 和驱动信息，合并为下载目录中的一个文件（以 debug-report.zip 结尾的 ZIP），并生成已填好信息的 GitHub 问题。不含游戏文件和存档。
+Logs, Android's crash records and this phone's GPU and driver details in one file in Download (a ZIP ending in debug-report.zip). No game files or saves.	日志、Android 崩溃记录以及本机 GPU 和驱动信息，合并为下载目录中的一个文件（以 debug-report.zip 结尾的 ZIP）。不含游戏文件和存档。
+Low: blockier shadows up close (most visible on hair and faces), lighter on the GPU (from the next start)	低：近处阴影更粗糙（头发和脸上较明显），降低 GPU 负载（下次启动生效）
+Low: one shadow cascade, lighter on the GPU: shadows end nearer you and can look blocky up close (from the next start)	低：单级阴影层，GPU 负载更轻：阴影在离你更近处终止，近看可能有块状感（下次启动生效）
+Low: softer shadow edges, lighter on the GPU (from the next start)	低：阴影边缘更柔和，GPU 负载更轻（下次启动生效）
+Lowest: blockier shadows near you only, far shadows off: the lightest (from the next start)	最低：仅近处有阴影（较粗糙），关闭远景阴影，性能最优（下次启动生效）
+Make a debug report	生成调试报告
+Make a debug report (below) and attach it to your report: it holds the setup log.	请生成调试报告（见下方）并附在反馈中：其中包含初始化日志。
+Making the debug report…	正在生成调试报告…
+Medium	中
+Movement stick sensitivity	移动摇杆灵敏度
+Multiply by zero as on the Switch	与 Switch 一样，乘以零
+My cheat	我的金手指
+Name (when the codes have no [Name] line)	名称（代码中没有 [Name] 行时使用）
+New	新
+New: always the new renderer (from the next start)	新：始终使用新渲染器（下次启动生效）
+No app here can take the picture	没有可接收图片的应用
+No backups yet: the first is made at the next start.	暂无备份：第一份将在下次启动时生成。
+No cheats yet.	暂无金手指。
+No codes to save.	没有可保存的代码。
+No game files or keys come with this app; yours never leave the phone.	本应用不附带任何游戏文件或密钥；你的文件绝不会离开手机。
+Normal: as the game is made (from the next start)	标准：游戏原始设置（下次启动生效）
+Normal: as the game is made, shadows far into the distance (from the next start)	标准：游戏原始设置，远处也有阴影（下次启动生效）
+Normal: as the game is made, sharp shadows far into the distance (from the next start)	标准：游戏原始设置，远处也有清晰阴影（下次启动生效）
+Not in a den lobby: Invite Others at a Max Raid Den first	不在巢穴大厅：请先在极巨巢穴选择“邀请其他人”
+Now in effect: %s	当前生效：%s
+Off: moving the phone does nothing	关闭：移动手机无效果
+Off: the screen only turns the camera; use the buttons (menus still take taps)	关闭：屏幕仅用于转动视角；请使用按键（菜单仍可点按）
+Old-driver mode (Vulkan 1.1)	旧驱动模式（Vulkan 1.1）
+Older	旧
+Older: the engine from before the new renderer. Try it if the picture flickers or the game crashes with the new one. Some settings change with it (from the next start)	旧：新渲染器之前的引擎。如果新渲染器下画面闪烁或游戏崩溃，可以试试。部分设置会随之变化（下次启动生效）
+On: a multiply with a zero gives zero even when the other value is infinite, as the Switch's GPU does (a test for white or glowing surfaces; a little slower)	开启：乘以零时结果为零，即使另一个值为无穷大，与 Switch 的 GPU 一致（用于测试白色或发光表面；略慢）
+On: depth that nothing reads afterwards is not written back to memory (faster on Mali; a test: tell us if anything flickers)	开启：之后无人读取的深度数据不再写回内存（Mali 上更快；测试项：如有闪烁请告诉我们）
+On: tap = A, swipe up = throw, left / right = L / R, down = X, taps on the item bubbles	开启：点按 = A，上滑 = 投掷，左 / 右 = L / R，下 = X，点按物品气泡
+On: the GPU notes each step it finishes, so when the graphics crash the log says where. A little slower: turn it on only to reproduce a crash, then make a debug report	开启：GPU 记录每个完成的步骤，图形崩溃时日志会指出位置。略慢：仅在复现崩溃时开启，然后生成调试报告
+On: the game draws the way it does on phones with older graphics drivers (slower). For testing a problem other players have; turn it off afterwards	开启：游戏按旧版图形驱动手机上的方式绘制（较慢）。用于测试其他玩家遇到的问题；之后请关闭
+Open a GitHub issue	打开 GitHub 问题
+Opening	开场
+Or use the game from the %s app already on this phone (no dump or keys needed):	或者使用本机已安装的 %s 应用来玩（无需转储文件和密钥）：
+Paste codes from a cheat list for %s %s. Each code is 8 hex digits.	粘贴 %s %s 的金手指列表代码。每条代码为 8 位十六进制数字。
+Phone time	手机时间
+Play it	播放
+Play it: the opening with the logos, as on the console	播放：带标志的开场，和主机一样
+Play normally for about two minutes: the game measures how this phone handles it (loading screens and a hot phone don't count) and picks the quality that holds 30 fps steadily, from the next start. With Graphics on Auto.	正常游玩约两分钟：游戏会测量本机的运行表现（加载画面和手机发热期间不计入），并选出能稳定保持 30 fps 的画质，下次启动生效。需要图像设置为自动。
+Previously copied selections are ready.	之前复制的选择已就绪。
+Put this save back	放回此存档
+Quality goes from %s to %s at the next start, for a steadier 30 fps.	画质将在下次启动时从 %s 调整为 %s，让 30 fps 更稳定。
+Quick	快速
+Reached outside the game's memory: it may be made for another version.	访问了游戏内存之外的地址：可能是为其他版本制作的。
+Reroll den	重置巢穴
+Restart	重启
+Restart now	立即重启
+Restart the game	重启游戏
+Restart the game to use them now. Progress you have not saved in the game is lost, as on the console.	重启游戏即可立即使用。游戏内未存档的进度会丢失，和主机一致。
+Restart the game? Progress you have not saved in the game is lost, as on the console.	重启游戏？游戏内未存档的进度会丢失，和主机一致。
+Running	运行中
+Save backups	存档备份
+Save for a bug report	保存以便反馈问题
+Saved as %s. Open a GitHub issue (phone, GPU, version, driver and a crash summary are filled in), say what happened, and attach this file in the Logs box: GitHub cannot add it by itself.	已保存为 %s。请打开 GitHub 问题（已填好手机、GPU、版本、驱动和崩溃摘要），说明发生了什么，并在“Logs”框中附上此文件：GitHub 无法自动添加。
+Saved as %s. Paldea Native's updates have ended and its issue page is closed, so this file is for your own use, or for someone helping you.	已保存为 %s。Paldea Native 的更新已结束，其问题页面已关闭，因此此文件仅供你自己使用，或交给帮你的人。
+Saved: it goes into the next debug report (System → Make a debug report).	已保存：将包含在下一份调试报告中（系统 → 生成调试报告）。
+Screenshot could not be saved	无法保存截图
+Screenshot failed (%d)	截图失败（%d）
+Screenshot saved to Pictures. To share it: ☰ → Quick.	截图已保存到“图片”。分享：☰ → 快速。
+Screenshots	截图
+See where the phone says your fingers are and which control each one presses: for buttons that press by themselves or stop responding	查看手机报告的手指位置，以及每根手指按下的控制：用于排查按键自动按下或失灵
+Send it to another app: a chat, social media, your files	发送到其他应用：聊天、社交媒体、你的文件
+Set the game up from your own dump. No game files or keys come with this app; yours never leave the phone.	用你自己的转储文件设置游戏。本应用不附带任何游戏文件或密钥；你的文件绝不会离开手机。
+Set up anyway	仍然初始化
+Set up anyway?	仍然初始化？
+Settings (picture, graphics, textures, controller buttons, touch controls, mods) are in the game: tap the ☰ button at the top of the screen, next to −, or hold − and + together on a controller for 1 second.	设置（画面、图像、贴图、手柄按键、触控按键、模组）在游戏中：点按屏幕顶部与 − 相邻的 ☰ 按钮，或在手柄上同时按住 − 和 + 1 秒。
+Settings and logs	设置与日志
+Setup finished	初始化完成
+Shaders at start	启动时着色器
+Share the last screenshot	分享最近的截图
+Share the screenshot	分享截图
+Sharpness	锐度
+Show: ZL and ZR above L and R	显示：ZL 和 ZR 位于 L 和 R 上方
+Shown	已显示
+Skip it	跳过
+Skip it: straight to the title screen. From the next start	跳过：直接进入标题画面。下次启动生效
+Solo (den skip)	单人（跳巢穴）
+Solo (den skip): "Invite Others" at a Max Raid Den opens a lobby on this phone only, with no Wi-Fi, and mods may stay on. Use it with the clock's +1 day (System).	单人（跳巢穴）：在极巨巢穴点“邀请其他人”，只在这台手机上开启大厅，无需 Wi-Fi，模组可保持开启。配合时钟的“+1 天”使用（系统）。
+Some changes apply from the next start	部分更改下次启动生效
+Start	开始
+Stop	停止
+Support the project	支持本项目
+TV mode (docked)	电视模式（底座）
+Take a screenshot	截取屏幕
+Textures: every texture read is limited to a sane range. If the white goes away, tell us: a texture is read wrong	贴图：每次读取贴图都限制在合理范围内。如果白色消失，请告诉我们：说明有贴图被读错
+The CPU is the limit on this phone, so lower graphics settings help it little.	本机的瓶颈在 CPU，因此调低图像设置帮助不大。
+The base game (.nsp or .xci), the %s update and any DLC. You can choose them all at once.	基础游戏（.nsp 或 .xci）、%s 更新和所有 DLC。可以一次全部选中。
+The damaged parts of your files are kept as they are. The game may crash or show glitches where it uses them. Copying your files again in full is the real fix.	文件中的损坏部分将保持原样。游戏在用到这些部分时可能崩溃或出现异常。彻底的解决办法是重新完整复制文件。
+The debug report could not be made: %s	无法生成调试报告：%s
+The driver is checked again at the next start.	驱动将在下次启动时重新检测。
+The few-second graphics driver check runs again the next time the game starts (it runs by itself after a system update or a driver change).	几秒钟的图形驱动检测会在游戏下次启动时再次运行（系统更新或驱动变更后会自动运行）。
+The file picker did not return a file. Try the phone's Files app and select a file from Downloads or Documents.	文件选择器未返回文件。请试试手机的“文件”应用，从“下载”或“文档”中选择文件。
+The file picker returned no selected file. Try the phone's Files app and select a file from Downloads or Documents.	文件选择器未返回所选文件。请试试手机的“文件”应用，从“下载”或“文档”中选择文件。
+The folders named save.auto-<date>	名为 save.auto-<date> 的文件夹
+The folders of your save, backups, mods, cheats, logs and screenshots	存档、备份、模组、金手指、日志和截图所在的文件夹
+The game closed unexpectedly	游戏意外关闭
+The game starts at once and builds them as it goes: objects can be missing or stutter for the first minutes	游戏立即启动，边玩边构建：开始几分钟内物体可能缺失或卡顿
+The game's date and time: %s. Move it on for day and night or the daily events; it stays until you set it back.	游戏的日期和时间：%s。往后调可体验昼夜或每日活动；设置会保持，直到你调回。
+The game's date: %s. At a Max Raid Den: Invite Others, then Reroll den here (or − and R on a controller): a day on, out of the lobby and back to the den with a new Pokémon.	游戏日期：%s。在极巨巢穴：选“邀请其他人”，然后在此点“重置巢穴”（或手柄 − 加 R）：日期加一天，退出大厅并带着新的宝可梦回到巢穴。
+The game's picture without the touch controls or the performance line, saved to Pictures. − and Y on a controller.	不含触控按键和性能显示行的游戏画面，保存到“图片”。手柄操作：− 加 Y。
+The phone is hot: the picture is lighter until it cools.	手机发热：画面会变轻量，直到降温。
+The phone is hot: the picture is lighter until it cools. Battery saver (☰ → Performance → Power) keeps it cooler.	手机发热：画面会变轻量，直到降温。省电（☰ → 性能 → 功耗）可让手机更凉爽。
+The phone's battery saver is on: it slows the CPU and GPU, so the game runs slower. Turn it off for full speed	手机的省电模式已开启：它会降低 CPU 和 GPU 速度，游戏会变慢。请关闭以获得全速
+The save from %s is used from the next start. Restart the game (System) to load it now.	来自 %s 的存档将在下次启动时使用。重启游戏（系统）可立即载入。
+These files are from different games (%s): set up one game at a time. Tap Clear and choose the files of one game.	这些文件来自不同的游戏（%s）：一次只能初始化一个游戏。点击“清空”，然后选择同一个游戏的文件。
+This game's build ID: %s.	本游戏的构建 ID：%s。
+This phone has room: quality goes from %s to %s at the next start.	本机还有余力：画质将在下次启动时从 %s 调整为 %s。
+This phone's GPU doesn't report its own time, so only frames that ran late could be judged.	本机 GPU 不报告自身耗时，因此只能判断超时的帧。
+Title screen	标题画面
+Touch anywhere. Each finger: where the phone reports it, and the control it presses. Back closes.	触摸屏幕任意位置。每根手指：显示手机报告的位置及其按下的控制。返回键关闭。
+Touch gestures	触控手势
+Touch test	触控测试
+Turbo	加速
+Turbo off	加速已关闭
+Turbo on	加速已开启
+Turn off	关闭
+Turn off the phone's battery saver first: it slows the phone, and the calibration would pick a lower quality than this phone needs.	请先关闭手机的省电模式：它会让手机降速，校准会选出比本机实际所需更低的画质。
+Turn on	开启
+Up to 60 fps at the game's normal speed, where the phone holds it. − and ZR on a controller.	游戏正常速度下最高 60 fps（手机能保持时）。手柄操作：− 加 ZR。
+Up to 60 fps: 60 / 40 / 30 as the phone holds them; game speed stays right	最高 60 fps：按手机能保持的情况在 60 / 40 / 30 间切换；游戏速度正常
+Use it	使用
+Use the save from %s? It replaces your current save from the next start (the current one is kept as a backup).	使用来自 %s 的存档？从下次启动起会替换当前存档（当前存档保留为备份）。
+Uses a code the cheat engine does not know: left out.	使用了金手指引擎不认识的代码：已忽略。
+Wait for A	等待 A
+Wait for A: as on the console	等待 A：和主机一致
+Welcome! To play, set up %s from your own Switch dump. It takes three steps.	欢迎！要游玩，请用你自己的 Switch 转储来初始化 %s。共三步。
+Where are my files	我的文件在哪里
+While aiming	瞄准时
+While aiming (ZL held): turn and tilt the phone to aim	瞄准时（按住 ZL）：转动并倾斜手机来瞄准
+While playing	游玩时
+Your Graphics setting is your own choice and stays: set Graphics to Auto to use this.	你的图像设置由你自己决定，不会改变：把图像设为自动才会使用此功能。
+Your files are the base game only: this app needs the %s update too. Choose the update (.nsp, its title ID ends in 800) as well.	你的文件只有基础游戏：本应用还需要 %s 更新。请同时选择更新文件（.nsp，其标题 ID 以 800 结尾）。
+Your keys	你的密钥
+Your save	你的存档
+Your save, settings and setup are kept. If this version translates the game's shaders differently, it updates them by itself at the first start, without your game files. A release that needs a new setup says so in its notes.	你的存档、设置和初始化内容都会保留。如果此版本转换游戏着色器的方式不同，会在首次启动时自动更新，无需游戏文件。需要重新初始化的版本会在更新说明中写明。
+ZL / ZR buttons	ZL / ZR 按键
+a lighter picture while the phone is hot	手机发热时使用更轻量的画面
+env.txt holds the settings; log.txt is the last run's log	env.txt 保存设置；log.txt 是上次运行的日志
+handheld mode	掌机模式
+its code patch %s is made for another game version: not applied	其代码补丁 %s 是为其他游戏版本制作的：未应用
+its code patch %s names no game version (@nsobid): not applied	其代码补丁 %s 未指明游戏版本（@nsobid）：未应用
+its code patch %s went in only partly (%s lines skipped): the mod may not work, or may crash the game	其代码补丁 %s 仅部分应用（跳过 %s 行）：模组可能无法工作，或导致游戏崩溃
+prod.keys from your own Switch (and title.keys if your dump needs it).	你自己 Switch 的 prod.keys（如果转储需要，还有 title.keys）。
+quality tier: low	画质档位：低
+quality tier: middle	画质档位：中
+quality tier: top	画质档位：高
+the GPU stopped working	GPU 停止工作
+the copy of %s stopped early (%s of %s MB): choose it again, ideally from the phone's own storage	%s 的副本提前中断（%s / %s MB）：请重新选择，最好从手机自身存储中选
+the new renderer	新渲染器
+the older engine	旧引擎
+unpack the game	解包游戏
+up to %s fps	最高 %s fps
+✓ prod.keys	✓ prod.keys
+Easier on the eyes if flickering edges bother you. While it is on, it takes the place of the sharpening.	如果边缘闪烁让你不适，开启后眼睛会更舒服。开启时会代替锐化。
+Edge smoothing	边缘平滑
+Light	轻度
+Light: jagged, shimmering edges softened a little	轻度：锯齿和闪烁的边缘稍微柔化
+Off: edges as the game draws them	关闭：边缘保持游戏原样
+Strong	强
+Strong: the least shimmer on grass, fences and hair; the picture is softer	强：草地、栅栏和头发的闪烁最少；画面更柔和
+Off: the screen only turns the camera; use the buttons (a battle's moves take no taps either)	关闭：屏幕仅用于转动视角；请使用按键（战斗中的招式也无法点按）
+On: tap = A, swipe up = throw, left / right = L / R, down = X, taps on the item bubbles and on a battle's moves	开启：点按 = A，上滑 = 投掷，左 / 右 = L / R，下 = X，点按物品气泡和战斗中的招式
+Menu taps	菜单点按
+Moves only	仅招式
+Moves only: in a battle a tap picks a move; other menus take no taps	仅招式：对战中点按即可选择招式；其他菜单不接受点按
+A elsewhere	其他为A
+A elsewhere: a tap on any other menu presses A (as in 1.1.14)	其他为A：点按其他任何菜单都会按下A（与1.1.14相同）
+Every menu	所有菜单
+Every menu: a tap picks what is under the finger in any menu (it can pick the wrong item)	所有菜单：在任何菜单中点按都会选择手指下的项目（可能选错）
+Steady picture	画面稳定
+Off: every frame as the game draws it	关：按游戏绘制的原样显示每一帧
+On: spots that flicker every frame are held steady	开：每帧闪烁的区域保持稳定
+For spots that flicker every frame (a shadow, a light or a texture that comes and goes): they are shown steady, and the log notes where they were, for bug reports. A little more work for the GPU.	针对每帧闪烁的区域（时有时无的阴影、灯光或贴图）：将其稳定显示，并在日志中记录位置，便于报告问题。GPU 负担略有增加。
+Play with friends over a VPN	通过 VPN 与好友联机
+Local play with friends anywhere, without a server: install a VPN app such as Tailscale on both phones, sign in to the same network, and enter your friend's address here (as the VPN app shows it, like 100.101.102.103). Local play must be on. Separate more than one address with commas.	无需服务器，与任何地方的好友进行本地联机：在两部手机上安装 Tailscale 等 VPN 应用，登录同一个网络，然后在此输入好友的地址（即 VPN 应用中显示的地址，例如 100.101.102.103）。需要开启本地联机。多个地址用逗号分隔。
+No friend's address (Wi-Fi only)	未设置好友地址（仅 Wi-Fi）
+Friends: %s	好友：%s
+friend's address (100.x.y.z)	好友地址（100.x.y.z）
+Enter the address as numbers, like 100.101.102.103.	请用数字输入地址，例如 100.101.102.103。
+Preparing your mods' code for this phone...	正在为这部手机准备模组代码...
+Could not prepare a mod's code (%s); that mod's code stays off.	无法准备某个模组的代码（%s）；该模组的代码保持关闭。
+Online play	在线联机
+Link battles, trades and raids with players anywhere, through a room server. It's free: host your own on Cloudflare in a few minutes (the project's dm/server folder explains how), or use a friend's. Works on mobile data too.	通过房间服务器，与任何地方的玩家进行本地联机对战、交换和团体战。完全免费：几分钟就能在 Cloudflare 上搭建自己的服务器（项目的 dm/server 文件夹里有说明），也可以用朋友的。移动数据也能用。
+No room server	没有房间服务器
+Server: %s	服务器：%s
+server address (like name.workers.dev)	服务器地址（例如 name.workers.dev）
+Local play is on now: online play runs through it.	已打开本地联机：在线联机通过它进行。
+Your name in rooms	你在房间里的名字
+your name	你的名字
+Online play starts with the next start of the game: restart it (the card at the top), then come back here to find or make a room.	在线联机从下次启动游戏开始生效：请重启游戏（顶部的卡片），然后回到这里寻找或创建房间。
+Local play is off (above): turn it on and restart the game, or the game won't see the room.	本地联机已关闭（上方）：请打开它并重启游戏，否则游戏看不到房间。
+Room "%s" · code %s	房间“%s” · 房间码 %s
+%d players	%d 名玩家
+Connecting to the server…	正在连接服务器…
+Connection lost: connecting again…	连接已断开：正在重新连接…
+Can't reach the server: trying again…	无法连接服务器：正在重试…
+Wrong password.	密码错误。
+The room is full.	房间已满。
+That room is for another game.	那个房间属于另一个游戏。
+That room doesn't exist any more.	那个房间已经不存在了。
+The server turned the room down.	服务器拒绝了加入房间。
+Not in a room	不在房间里
+%s (you)	%s（你）
+%s: connection lost, waiting for them	%s：连接已断开，正在等待
+%s: another game version (%s)	%s：游戏版本不同（%s）
+Now use the game's own local link options (link trades, link battles, raids): the others in the room are the players nearby.	现在使用游戏自带的本地联机选项（联机交换、联机对战、团体战）：房间里的其他人就是附近的玩家。
+Copy code	复制房间码
+Room code %s copied.	已复制房间码 %s。
+Try again	重试
+Open rooms	公开房间
+password (for rooms with 🔒)	密码（用于带 🔒 的房间）
+%d of %d players · version %s	%d/%d 名玩家 · 版本 %s
+This room has a password: enter it above Join.	这个房间有密码：请在“加入”上方输入。
+Find rooms	查找房间
+Refresh	刷新
+Looking for rooms…	正在查找房间…
+No open rooms for this game right now. Make one below, or join a friend's with its code.	目前这个游戏没有公开房间。可以在下方创建一个，或用房间码加入朋友的房间。
+Can't reach the server (%s).	无法连接服务器（%s）。
+Make a room	创建房间
+room name	房间名
+%s's room	%s的房间
+password (optional)	密码（可选）
+Listed	公开
+Code only	仅限房间码
+Listed: everyone playing this game sees it under Open rooms.	公开：玩这个游戏的所有人都能在“公开房间”里看到它。
+Code only: only players you give the code to can join.	仅限房间码：只有你给了房间码的玩家才能加入。
+Make the room	创建
+Making the room…	正在创建房间…
+Room made. Its code is %s: give it to your friends.	房间已创建。房间码是 %s：把它告诉你的朋友。
+Join with a code	用房间码加入
+password (if it has one)	密码（如果有）
+Enter the room's code, like K7QX2M.	请输入房间码，例如 K7QX2M。
+This is the older online room. Online play above replaces it: leave it, then use a room server.	这是旧的在线房间。上方的在线联机取代了它：请退出它，然后使用房间服务器。
+this driver needs a newer Android (API level %s)	此驱动需要更新的 Android（API 级别 %s）
+this driver is for %s GPUs, and this phone has a %s GPU	此驱动适用于 %s GPU，而本机是 %s GPU
+the driver check found no GPU with it	驱动检查未能通过它找到 GPU
+it closed the driver check while starting the GPU	它在启动 GPU 时使驱动检查关闭
+Verified: %s (SHA-256 matches the release).	已验证：%s（SHA-256 与发布版本一致）。
+Switched off because it did not work: %s	因无法使用已关闭：%s
+Recommended	推荐
+Optional	可选
+Not for this GPU	不适用于此 GPU
+For Xclipse (Exynos 2200 and newer): Mesa RADV for Xclipse (experimental), or a newer Samsung driver package taken from newer phone firmware.	适用于 Xclipse（Exynos 2200 及更新）：Mesa RADV for Xclipse（实验性），或从更新固件中提取的较新三星驱动包。
+For Adreno 6xx, 7xx and 8xx: Mesa Turnip packages (often faster, and they fix some drawing problems). A newer Qualcomm driver package also works.	适用于 Adreno 6xx、7xx 和 8xx：Mesa Turnip 驱动包（通常更快，也能修复部分画面问题）。较新的高通驱动包也可用。
+Could not read %s: %s	无法读取 %s：%s
+Change the driver (optional: for speed, or if the game does not start)	更换驱动（可选：为了速度，或游戏无法启动时）
+%s is not a library	%s 不是库文件
+%s is not a driver package (no meta.json naming its library)	%s 不是驱动包（没有指明其库文件的 meta.json）
+%s is not a Vulkan driver	%s 不是 Vulkan 驱动
+The phone's own driver is the default and the safest choice. A driver package is optional: some make the game faster or fix drawing problems on some phones. If one fails, the game goes back to the phone's own driver by itself.	本机自带驱动是默认且最稳妥的选择。驱动包是可选的：在部分手机上能让游戏更快或修复画面问题。若驱动包出错，游戏会自动改回本机自带驱动。
+The graphics driver package %s did not work on this phone, so the phone's own driver is used again. The Graphics driver settings say why.	图形驱动包 %s 在本机上无法使用，已改回本机自带驱动。原因见“图形驱动”设置。
+The chosen graphics driver did not pass the check on this phone, so the phone's own driver is used. The menu's Graphics driver page says why.	所选图形驱动未通过本机检查，已改用本机自带驱动。原因见菜单的“图形驱动”页面。
+Start the game once so the app knows this phone's GPU and can tell which packages fit it.	先启动一次游戏，应用才能识别本机 GPU 并判断哪些驱动包适用。
+Not a known PanVK release (SHA-256 %s…): download drivers only from the developer's own Releases page (FristOneRR or faux123).	不是已知的 PanVK 发布版本（SHA-256 %s…）：请只从开发者本人的 Releases 页面（FristOneRR 或 faux123）下载驱动。
+No driver packages exist for PowerVR GPUs yet: the phone's own driver is used.	目前还没有适用于 PowerVR GPU 的驱动包：使用本机自带驱动。
+Mesa RADV for Xclipse (experimental) or a newer Samsung driver package may help: choose its .zip as the graphics driver. If it does not work, the app goes back to the phone's own driver by itself.	Mesa RADV for Xclipse（实验性）或较新的三星驱动包可能有帮助：选择其 .zip 作为图形驱动。若无法使用，应用会自动改回本机自带驱动。
+For Mali: Mesa PanVK packages. They draw the game where Arm's own driver shows a white or black screen; on most phones they are slower.	适用于 Mali：Mesa PanVK 驱动包。在 Arm 自带驱动出现白屏或黑屏时也能正常绘制游戏；在大多数手机上会更慢。
+Driver %s not installed: %s. The phone's own driver stays.	驱动 %s 未安装：%s。继续使用本机自带驱动。
+Driver %s installed: it is used from the next start. If the game does not start with it, the app goes back to the phone's own driver by itself.	驱动 %s 已安装：下次启动时生效。若用它无法启动游戏，应用会自动改回本机自带驱动。
+Driver %s installed, but not used: %s. The phone's own driver stays.	驱动 %s 已安装，但不会使用：%s。继续使用本机自带驱动。
+A driver package did not work on this phone and was switched off, so the phone's own driver is used:	某个驱动包在本机上无法使用，已关闭，现使用本机自带驱动：
+%s is not built for this phone's processor (64-bit ARM)	%s 不是为本机处理器（64 位 ARM）构建的
+This mod adds its own code. Mods like this (Pokémon Compass, for example) may need a new game: a save made without the mod may not load while it is on. Your save is not changed: turn the mod off to play it again.	此模组会加入自己的代码。这类模组（例如 Pokémon Compass）可能需要新游戏：在开启模组时，未使用该模组的存档可能无法读取。你的存档不会被更改：关闭模组即可继续玩原来的存档。

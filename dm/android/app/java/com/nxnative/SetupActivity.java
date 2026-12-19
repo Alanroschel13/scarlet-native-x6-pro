@@ -1,0 +1,1237 @@
+// The app's first screen: the player sets the game up from their own dump, then plays.
+//   Game files → Choose: the .nsp / .xci of the base game, the update and any DLC (several at once). Read in place (all-files access) when they are on the phone's
+//   storage, so nothing large is copied.
+//   Keys → Choose: prod.keys (and title.keys when the dump needs it), copied into the app's private storage (getFilesDir()/keys): never uploaded, never in the APK.
+//   Set up: runs dm/android/tools/setup_game.py with the Python the app ships (libpython_exe.so + the standard library unpacked from assets/python.zip), the
+//   unpacker / shader translator / spirv-cross the app ships as native executables. The game ends up in the app's external files folder, where the native
+//   activity (android_main.c) reads it. Once set up, the app starts straight into the game.
+//   Save data can be exported to a ZIP, edited elsewhere, and imported here; the next game start swaps it in and keeps the previous save as a backup.
+//   Shaders the game builds in memory (Shield: 45) are saved by the game the first time it makes them (nvn_vk.c mtl_shader_seen → nvn_capture/); the next start
+//   translates them first (setup_game.py --captures, a few seconds), so they draw from then on.
+//   The game's own icon, from the player's dump (icon.jpg, written by the setup), goes on a home screen shortcut, the recent-apps card and this screen; the app's
+//   launcher icon itself is fixed by the APK, which carries no game artwork.
+package com.nxnative;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.Icon;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.StatFs;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+public final class SetupActivity extends Activity {
+    private static final int PICK_GAME = 1, PICK_KEYS = 2, PICK_DRIVER = 3, PICK_SAVE_EXPORT = 4, PICK_SAVE_IMPORT = 5;
+    private TextView driverText;
+    private final List<String> games = new ArrayList<>();
+    private final List<File> importedGames = new ArrayList<>();
+    private static final class PickedGame {
+        final Uri uri; final String name;
+        PickedGame(Uri uri, String name) { this.uri = uri; this.name = name; }
+    }
+    private TextView status, gameText, keysText; private ProgressBar bar; private Button setup, play, shortcut, saveExport, saveImport; private ImageView logo;
+    private TextView playerText; private Button switchBtn, addBtn, renameBtn, deleteBtn, startOverBtn, restoreBtn;
+    // static: the setup runs in its own thread and outlives this screen; a new screen (Android may still make one, despite configChanges in the manifest, which keeps it
+    // across rotation: #42) must not start a second setup next to it
+    private static volatile boolean running;
+    private String unofficial() { String[] app = GameSettings.app(this); return T.t(this, "Unofficial build: not supported. Official %s releases come only from %s/releases.", app[0], app[1]); }
+
+    private File gameDir() { return GameSettings.dir(this); }   // the chosen game's folder (GameSettings)
+    private String[] game() { return GameSettings.game(this); }
+    private String gameName() { return game()[1]; }
+    // The engine's notes from this start (android_main.c boot_guard writes them as the game starts): mods or cheats it switched off because the last run crashed,
+    //   shown by the game screen as they come (GameActivity noticePoll; before, they waited for the next start). The rest stay for this screen. true: one was shown
+    static boolean startNotices(android.app.Activity a, File gameDir) {
+        File f = new File(gameDir, "notice.txt"); if (!f.exists()) return false;
+        List<String> keep = new ArrayList<>(); boolean shown = false;
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) { String l; while ((l = r.readLine()) != null) { String[] k = l.split("\t", 2);
+            if (k.length == 2 && (k[0].equals("mods") || k[0].equals("cheats"))) { Toast.makeText(a, k[1], Toast.LENGTH_LONG).show(); shown = true; } else keep.add(l); } } catch (IOException e) { return false; }
+        if (!shown) return false;
+        if (keep.isEmpty()) f.delete(); else try (FileWriter w = new FileWriter(f)) { for (String l : keep) w.write(l + "\n"); } catch (IOException e) { }
+        return true;
+    }
+    // What the engine noted about the last run (android_main.c boot_guard, notice.txt: kind TAB text): mods switched off after a crash (told, the game still starts);
+    // a crash starting the graphics on the phone's own driver (a dialog offering a driver package for this GPU; returns true: the game is not started straight away)
+    private boolean notices() {
+        DriverPackages.reconcile(this);   // (a driver package the engine dropped, drv_fallback.h: every game back on the phone's own driver before anything starts)
+        File f = new File(gameDir(), "notice.txt"); if (!f.exists()) return false;
+        List<String[]> ns = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) { String l; while ((l = r.readLine()) != null) { String[] k = l.split("\t", 2); if (k.length == 2) ns.add(k); } } catch (IOException e) { }
+        f.delete(); boolean block = false;
+        for (String[] n : ns) {
+            if (n[0].equals("mods") || n[0].equals("cheats") || n[0].equals("renderer")) Toast.makeText(this, n[1], Toast.LENGTH_LONG).show();   // (renderer: nr_fallback.h)
+            // driver_pkg: the chosen driver package did not work (android_main.c dm_driver_note: it did not load, the phone's own driver answered in its place, or it
+            //   closed two starts in a row): every game is already back on the phone's own driver (reconcile above); the menu's driver page says why
+            else if (n[0].equals("driver_pkg")) Toast.makeText(this, T.t(this, "The graphics driver package %s did not work on this phone, so the phone's own driver is used again. The Graphics driver settings say why.", n[1]), Toast.LENGTH_LONG).show();
+            else if (n[0].equals("driver")) { block = true; final String gpu = n[1];
+                new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "The game closed while starting its graphics"))
+                    .setMessage(T.t(this, "Last time, %s closed while starting its graphics on this phone's own driver (%s). ", gameName(), gpu) + driverAdvice(this, gpu))
+                    .setPositiveButton(T.t(this, "Choose a driver"), (d, w) -> pick(PICK_DRIVER, false))
+                    .setNeutralButton(T.t(this, "Start anyway"), (d, w) -> startGame())
+                    .setNegativeButton(T.t(this, "Close"), null).show(); }
+        }
+        return block;
+    }
+    // (translated: the dialog came half in English in the Portuguese app, #82). Also MaliLadder's PanVK offer, for a GPU no PanVK build is known for
+    static String driverAdvice(android.content.Context c, String gpu) {
+        String g = gpu.toLowerCase(java.util.Locale.ROOT);
+        if (g.contains("adreno")) return T.t(c, "A recent Mesa Turnip package for Adreno usually fixes this: choose its .zip as the graphics driver.");
+        if (DriverPackages.panvkBifrost(g)) return T.t(c, "FristOneRR's PanVK driver supports this Mali: download its .zip from the developer's GitHub Releases and choose it as the graphics driver.");
+        if (g.contains("xclipse")) return T.t(c, "Mesa RADV for Xclipse (experimental) or a newer Samsung driver package may help: choose its .zip as the graphics driver. If it does not work, the app goes back to the phone's own driver by itself.");
+        return T.t(c, "No replacement driver supports this GPU yet. Please report it with the log in Documents, in the app's Logs folder (the -log-previous.txt file), so the app can be fixed for it.");
+    }
+    // a game set up (its folder has the ready file and the shader pack): the dual launcher's list
+    private boolean isReady(String id) {
+        File d = id.equalsIgnoreCase(GameSettings.games(this).get(0)[0]) ? GameSettings.root(this) : new File(GameSettings.root(this), id);
+        return new File(d, "ready").exists() && new File(d, "shaders.pak").exists() && packComplete(d);
+    }
+    // A shader pack that holds the game's shaders, not only the first part of them: v0.69-v0.76's fast setup made a pack of the ~2,400 shaders that reach the overworld
+    //   and translated the rest in the background, which on many phones never reached the pack (Galar-Native-Android #173 #181 #195 #209 #214 #224 #225: 2,349-2,410
+    //   of ~38,500, the ground, buildings and whole areas undrawn, crashes on the first outdoor load). Such a pack counts as not set up, so Set up runs the full
+    //   translation again (the shaders already translated are kept). The count is the pack's header (NXSP, u32 at offset 8) against the setup's shader_map.tsv lines
+    static boolean packComplete(File d) {
+        File pak = new File(d, "shaders.pak"), map = new File(d, "shader_map.tsv");
+        int have = -1, want = 0;
+        try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(pak, "r")) { byte[] h = new byte[12]; f.readFully(h);
+            if (h[0] == 'N' && h[1] == 'X' && h[2] == 'S' && h[3] == 'P') have = (h[8] & 0xff) | (h[9] & 0xff) << 8 | (h[10] & 0xff) << 16 | (h[11] & 0xff) << 24; } catch (IOException e) { return true; }
+        if (have < 0) return true;   // (not a pack this check knows: left to the engine)
+        try (BufferedReader r = new BufferedReader(new FileReader(map))) { String l; while ((l = r.readLine()) != null) if (!l.isEmpty() && l.charAt(0) != '#') want++; } catch (IOException e) { return have >= 10000; }
+        return want == 0 || have >= want * 9L / 10;
+    }
+    private List<String> readyGames() { List<String> r = new ArrayList<>(); for (String[] g : GameSettings.games(this)) if (isReady(g[0])) r.add(g[0]); return r; }
+    private File keysDir() { File d = new File(getFilesDir(), "keys"); d.mkdirs(); return d; }
+    private boolean setUp() { return new File(gameDir(), "ready").exists() && new File(gameDir(), "shaders.pak").exists() && packComplete(gameDir()); }
+    // set up for this app version: the shader pack's translation chain (the ready file) is the one the engine was built for (assets/shader_chain, build_apk.py);
+    // an update that changes the chain otherwise starts the game with a pack the engine refuses (every 3D shader "SPIR-V missing")
+    private boolean ready() { return setUp() && chainCurrent(); }
+    private boolean chainCurrent() { return chainCurrent(this, gameDir()); }
+    static boolean chainCurrent(android.content.Context c, File gameDir) {
+        String want, have;
+        want = null;   // a game with its own chain (a Switch 2 program on its Switch 1 base's engine: build_apk.py shader_chain_<id>), else the engine's
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("shader_chain_" + gameDir.getName().toUpperCase(java.util.Locale.ROOT))))) { want = r.readLine(); } catch (IOException e) { }
+        if (want == null) try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("shader_chain")))) { want = r.readLine(); } catch (IOException e) { return true; }   // an older build without the asset
+        try (BufferedReader r = new BufferedReader(new FileReader(new File(gameDir, "ready")))) { have = r.readLine(); } catch (IOException e) { return false; }
+        return want != null && have != null && want.trim().equals(have.trim());
+    }
+    // the game set up, but its shader pack is for another translation or incomplete: started straight into the game (a shortcut, adb), it would draw nothing but
+    //   the clear colour (#215: a flat blue screen); GameActivity sends it here, where the shaders are updated first (shadersOnly)
+    static boolean shadersStale(android.content.Context c, File gameDir) {
+        return new File(gameDir, "ready").exists() && (!chainCurrent(c, gameDir) || !new File(gameDir, "shaders.pak").exists() || !packComplete(gameDir));
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        if (GameActivity.alive) {   // the game is running (in the background): the icon goes back to it
+            super.onCreate(b); startActivity(new Intent(this, GameActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); finish(); return; }
+        super.onCreate(b);
+        if (getIntent().getStringExtra("menu") != null) {   // am start ... --es menu 1: the in-game settings panel over this screen (a look at it without the game, over adb)
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); setContentView(new android.view.View(this));
+            getWindow().getDecorView().post(() -> GameMenu.show(this, 0)); return;
+        }
+        // official release or not (BuildSigner): into env.txt every start, so the game's log says which; an unofficial build is told so before the game starts
+        String[] signers = BuildSigner.digests(this); boolean official = BuildSigner.official(signers);
+        envSet("DM_BUILD_SIGNER", BuildSigner.label(signers));
+        if (!official) Toast.makeText(this, unofficial(), Toast.LENGTH_LONG).show();
+        AppUpdater.atStart(this, official);   // (an update found earlier is announced; a new look runs in the background and never holds the start)
+        boolean asked = getIntent().getBooleanExtra("setup", false);
+        // which game: a game's home screen shortcut names it; from the app's icon, with more than one game set up, this screen lets the player choose (the dual launcher)
+        String want = getIntent().getStringExtra("game");
+        if (want != null) GameSettings.choose(this, want);
+        // the app's icon with two games: the launcher, once one of them is set up; before that (the first start after installing) the setup screen, which says what to do
+        // (the last run's crash is offered over the launcher as well: with two games the start never reaches the offer below. Play there closes it, the launcher stays)
+        else if (!running && !asked && GameSettings.games(this).size() > 1 && !readyGames().isEmpty()) { launcher(official); DebugBundle.offerAfterCrash(this, null); return; }
+        else if (!running && !asked) { List<String> ready = readyGames(); if (ready.size() == 1) GameSettings.choose(this, ready.get(0)); else if (ready.size() > 1) asked = true; }
+        cleanLeftovers();   // (before the game may start straight away: a stopped setup's leftovers, in the background)
+        if (new File(gameDir(), "ready").exists() && new File(gameDir(), "shaders.pak").exists() && !packComplete(gameDir()) && !shadersOnly())   // (a fast setup's pack: packComplete)
+            Toast.makeText(this, T.t(this, "The last setup translated only part of the game's shaders, so parts of the game were not drawn. Tap Set up once more: it finishes them (the ones already done are kept)."), Toast.LENGTH_LONG).show();
+        if (ready()) setupShortcut();
+        if (ready() && !asked && !running && notices()) asked = true;   // the last run crashed starting its graphics: this screen offers a driver instead of starting the game
+        // the last run crashed (Android's record of it, ApplicationExitInfo): offered once, a debug report for a GitHub issue (DebugBundle); Play goes on as a start would
+        if (ready() && !asked && !running && DebugBundle.offerAfterCrash(this, () -> { if (pendingWork(this, gameDir())) startCaptures(); else startGame(); })) asked = true;
+        // both of the Mali white-screen fixes were white on this phone's own driver (the engine's check, MaliLadder): PanVK offered once, before the game starts
+        if (ready() && !asked && !running && MaliLadder.offer(this, this::startGame, () -> pick(PICK_DRIVER, false))) asked = true;
+        // more than one player (Profiles): this screen waits on Play, naming the player, so whoever is about to play can change it (the launcher names the player itself)
+        boolean whoPlays = ready() && !asked && !running && Profiles.list(GameSettings.root(this)).size() > 1 && !getIntent().getBooleanExtra("from_launcher", false);
+        if (whoPlays) asked = true;
+        if (ready() && !asked && !running) { gameIcon(); if (!pendingWork(this, gameDir())) { startGame(); return; } }
+        setupScreen(official);
+        if (whoPlays) status.setText(T.t(this, "Playing as %s. Tap Play, or change the player below.", Profiles.currentName(GameSettings.root(this))));
+        if (getIntent().getBooleanExtra("from_app", false)) startSetupFromApp();   // am start ... --ez setup true --ez from_app true: set up (again) from the installed app, over adb
+        if (ready() && !asked) startCaptures();
+        else if (!running && shadersOnly()) startShadersOnly();
+    }
+    // A game set up before whose shaders this app version translates differently (its ready file names another chain), or whose pack is only partly there (packComplete):
+    //   only the shaders are made again, from what the earlier setup left in the game's folder (RomFS/, patched/main.patched.bin; setup_game.py --shaders-only). No files
+    //   to choose and nothing unpacked: before, every such update asked the player to choose their dump and set up again (v0.81, v0.83, v0.84)
+    private boolean shadersOnly() {
+        File d = gameDir();
+        return new File(d, "ready").exists() && new File(d, "RomFS").isDirectory() && new File(new File(d, "patched"), "main.patched.bin").isFile()
+            && (!chainCurrent() || !new File(d, "shaders.pak").exists() || !packComplete(d));
+    }
+    private void startShadersOnly() {
+        if (running) return;
+        bar.setMax(600); bar.setProgress(200);
+        status.setText(T.t(this, "This version translates the game's shaders differently: updating them now. Your files aren't needed and your save is kept. Keep this screen open; it takes about as long as the shader step of a setup."));
+        List<String> cmd = new ArrayList<>(); cmd.add("--shaders-only");
+        shadersOnlyRun = true; setup.setText(T.t(this, "Updating the shaders")); resumes = 0; workerCap = 0; runFullSetup(cmd);
+    }
+    // The setup screen, in the launcher's look: what a player sees first after installing. Three numbered steps (game files, keys, set up), then Play once the game is
+    //   set up; the rest (which game, save data, the home screen shortcut, the graphics driver) under them, the driver folded away until asked for
+    private float dp;
+    private LinearLayout more, saveBox; private Button clear, anyway, report; private volatile boolean offerAnyway;
+    private void setupScreen(boolean official) {
+        dp = getResources().getDisplayMetrics().density;
+        if (getActionBar() != null) getActionBar().hide();
+        boolean first = readyGames().isEmpty(), many = GameSettings.games(this).size() > 1; int acc = accent(game()[0]);
+        getWindow().setStatusBarColor(0xFF0B0C10); getWindow().setNavigationBarColor(0xFF0B0C10);
+        restoreImported(); restoreFiles();
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(px(20), px(28), px(20), px(28));
+        logo = new ImageView(this); logo.setVisibility(android.view.View.GONE); logo.setScaleType(ImageView.ScaleType.CENTER_CROP); logo.setClipToOutline(true);
+        android.graphics.drawable.GradientDrawable lc = new android.graphics.drawable.GradientDrawable(); lc.setCornerRadius(18 * dp); logo.setBackground(lc);
+        root.addView(logo, new LinearLayout.LayoutParams(px(112), px(112)));
+        // the first start: the app's name and the games it runs; later, the game this screen sets up
+        TextView title = text(root, first && many ? getApplicationInfo().loadLabel(getPackageManager()).toString() : gameName(), 26, 0xFFF2F3F5, true); title.setGravity(Gravity.CENTER);
+        title.setPadding(0, px(10), 0, 0);
+        if (!official) { TextView u = text(root, unofficial(), 13, 0xffff5252, false); u.setGravity(Gravity.CENTER); }
+        TextView note = text(root, first ? T.t(this, "Welcome! To play, set up %s from your own Switch dump. It takes three steps.", many ? gamesNamed() : gameName())
+                                           + "\n" + T.t(this, "No game files or keys come with this app; yours never leave the phone.")
+                                         : T.t(this, "Set the game up from your own dump. No game files or keys come with this app; yours never leave the phone."), 14, 0xFFA9AFBA, false);
+        note.setGravity(Gravity.CENTER); note.setPadding(0, px(6), 0, px(6));
+        // the author, linked to the official page (a copy uploaded elsewhere keeps it unless the APK is changed, and a changed APK says "Unofficial build" above)
+        TextView by = text(root, "SimipoB", 13, acc, false); by.setGravity(Gravity.CENTER); by.setPadding(0, 0, 0, px(6));
+        by.setPaintFlags(by.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        by.setOnClickListener(v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/simipoB/Galar-Native-Android"))); } catch (Exception e) { } });
+        LinearLayout c1 = card(root, "1", T.t(this, "Your game files"), acc);
+        text(c1, T.t(this, "The base game (.nsp or .xci), the %s update and any DLC. You can choose them all at once.", GameSettings.version(this)), 13, 0xFFA9AFBA, false);
+        gameText = text(c1, "", 14, 0xFFF2F3F5, false); gameText.setPadding(0, px(8), 0, px(8));
+        text(c1, T.t(this, "A Switch 2 dump (.nup) is one file that holds the whole game: choose it alone. It needs no keys."), 13, 0xFFA9AFBA, false);
+        LinearLayout r1 = hrow(c1); pill(r1, T.t(this, "Choose game files"), acc, 0xFFFFFFFF, v -> pick(PICK_GAME, true));
+        if (installedApp() != null) {   // the game already on the phone in another app (the PC-built Legends: Arceus app): no dump or keys needed
+            text(c1, T.t(this, "Or use the game from the %s app already on this phone (no dump or keys needed):", gameName()), 13, 0xFFA9AFBA, false);
+            pill(hrow(c1), T.t(this, "Set up from the installed app"), acc, 0xFFFFFFFF, v -> startSetupFromApp()); }
+        clear = pill(r1, T.t(this, "Clear"), 0xFF2A2E37, 0xFFC4C9D2, v -> clearGames());
+        LinearLayout c2 = card(root, "2", T.t(this, "Your keys"), acc);
+        text(c2, T.t(this, "prod.keys from your own Switch (and title.keys if your dump needs it)."), 13, 0xFFA9AFBA, false);
+        keysText = text(c2, "", 14, 0xFFF2F3F5, false); keysText.setPadding(0, px(8), 0, px(8));
+        pill(c2, T.t(this, "Choose keys"), acc, 0xFFFFFFFF, v -> pick(PICK_KEYS, true));
+        LinearLayout c3 = card(root, "3", T.t(this, "Set up"), acc);
+        text(c3, T.t(this, "This takes a long time on a phone: keep this screen open, ideally plugged in."), 13, 0xFFA9AFBA, false);
+        setup = pill(c3, first ? T.t(this, "Set up the game") : T.t(this, "Set up again"), acc, 0xFFFFFFFF, v -> startSetup(false));
+        ((LinearLayout.LayoutParams) setup.getLayoutParams()).topMargin = px(10);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(600); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(acc));
+        c3.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        status = text(c3, "", 14, 0xFFF2F3F5, false); status.setPadding(0, px(8), 0, 0);
+        anyway = pill(c3, T.t(this, "Set up anyway"), 0xFF2A2E37, 0xFFF2F3F5, v -> new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "Set up anyway?"))
+            .setMessage(T.t(this, "The damaged parts of your files are kept as they are. The game may crash or show glitches where it uses them. Copying your files again in full is the real fix."))
+            .setPositiveButton(T.t(this, "Set up anyway"), (d, w) -> startSetup(true)).setNegativeButton(T.t(this, "Cancel"), null).show());
+        ((LinearLayout.LayoutParams) anyway.getLayoutParams()).topMargin = px(8); anyway.setVisibility(android.view.View.GONE);
+        // a failed setup: the debug report one tap away (its log is in setup_work, which Android 11+ file managers cannot open)
+        report = pill(c3, T.t(this, "Make a debug report"), 0xFF2A2E37, 0xFFF2F3F5, v -> DebugBundle.run(this));
+        ((LinearLayout.LayoutParams) report.getLayoutParams()).topMargin = px(8); report.setVisibility(android.view.View.GONE);
+        play = pill(root, T.t(this, "Play"), acc, 0xFFFFFFFF, v -> { if (pendingWork(this, gameDir())) startCaptures(); else startGame(); }); play.setTextSize(18);   // (as a start would: shaders captured last time first)
+        ((LinearLayout.LayoutParams) play.getLayoutParams()).topMargin = px(16);
+        // the rest
+        more = new LinearLayout(this); more.setOrientation(LinearLayout.VERTICAL); root.addView(more, new LinearLayout.LayoutParams(-1, -2));
+        if (many && !first) {   // the game switcher: each game has its own setup, saves, settings and mods (setup itself goes by what the files are)
+            LinearLayout cg = card(more, null, T.t(this, "Game"), acc);
+            android.widget.RadioGroup gs = new android.widget.RadioGroup(this); gs.setOrientation(LinearLayout.VERTICAL);
+            List<String[]> all = GameSettings.games(this); String cur = game()[0];
+            for (int k = 0; k < all.size(); k++) { android.widget.RadioButton rb = radio(gs, 7000 + k, all.get(k)[1] + (isReady(all.get(k)[0]) ? "" : " " + T.t(this, "(not set up)")), acc);
+                if (all.get(k)[0].equals(cur)) rb.setChecked(true); }
+            gs.setOnCheckedChangeListener((g, id) -> { if (running) { status.setText(T.t(this, "Wait for the current setup to finish.")); return; }
+                GameSettings.choose(this, all.get(id - 7000)[0]); Intent it = getIntent(); it.putExtra("setup", true); it.removeExtra("game"); recreate(); });
+            cg.addView(gs);
+        }
+        saveBox = card(more, null, T.t(this, "Save data"), acc);
+        // the player whose saves these are (Profiles: one list for every game of the app, each player with their own save in each game)
+        playerText = text(saveBox, "", 15, 0xFFF2F3F5, true); playerText.setPadding(0, 0, 0, px(4));
+        LinearLayout rp = hrow(saveBox);
+        switchBtn = pill(rp, T.t(this, "Change player"), 0xFF2A2E37, 0xFFF2F3F5, v -> switchPlayer());
+        addBtn = pill(rp, T.t(this, "Add a player"), 0xFF2A2E37, 0xFFF2F3F5, v -> nameDialog(null));
+        LinearLayout rp2 = hrow(saveBox); ((LinearLayout.LayoutParams) rp2.getLayoutParams()).topMargin = px(8);
+        renameBtn = pill(rp2, T.t(this, "Rename"), 0xFF2A2E37, 0xFFF2F3F5, v -> nameDialog(Profiles.current(GameSettings.root(this))));
+        deleteBtn = pill(rp2, T.t(this, "Delete player"), 0xFF2A2E37, 0xFFC4C9D2, v -> deletePlayer());
+        LinearLayout r4 = hrow(saveBox); ((LinearLayout.LayoutParams) r4.getLayoutParams()).topMargin = px(14);
+        saveExport = pill(r4, T.t(this, "Export save data"), 0xFF2A2E37, 0xFFF2F3F5, v -> chooseSaveExport());
+        saveImport = pill(r4, T.t(this, "Import edited save data"), 0xFF2A2E37, 0xFFF2F3F5, v -> chooseSaveImport());
+        LinearLayout r6 = hrow(saveBox); ((LinearLayout.LayoutParams) r6.getLayoutParams()).topMargin = px(8);
+        startOverBtn = pill(r6, T.t(this, "Start over"), 0xFF2A2E37, 0xFFF2F3F5, v -> startOver());
+        restoreBtn = pill(r6, T.t(this, "Restore the previous save"), 0xFF2A2E37, 0xFFF2F3F5, v -> restoreSave());
+        shortcut = pill(saveBox, T.t(this, "Add %s to the home screen", gameName()), 0xFF2A2E37, 0xFFF2F3F5, v -> pinShortcut());
+        ((LinearLayout.LayoutParams) shortcut.getLayoutParams()).topMargin = px(8);
+        // the Vulkan driver: the phone's own (the default), or a driver package (a zip with meta.json and the library: Mesa Turnip, PanVK, RADV, a vendor's newer build;
+        // DriverPackages) opened through libadrenotools; optional, for speed or a drawing problem, so it stays folded away unless a driver package is in use
+        LinearLayout cd = card(more, null, T.t(this, "Graphics driver"), acc);
+        driverText = text(cd, "", 14, 0xFFF2F3F5, false);
+        LinearLayout drv = new LinearLayout(this); drv.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout r5 = hrow(drv); pill(r5, T.t(this, "Choose"), 0xFF2A2E37, 0xFFF2F3F5, v -> pick(PICK_DRIVER, false));
+        pill(r5, T.t(this, "Use the phone's own driver"), 0xFF2A2E37, 0xFFF2F3F5, v -> { DriverPackages.useSystem(this); refresh(); });
+        boolean custom = !envGet("DM_VK_DRIVER").isEmpty(); drv.setVisibility(custom ? android.view.View.VISIBLE : android.view.View.GONE);
+        TextView open = text(cd, T.t(this, "Change the driver (optional: for speed, or if the game does not start)"), 13, acc, true); open.setPadding(0, px(8), 0, px(4));
+        open.setVisibility(custom ? android.view.View.GONE : android.view.View.VISIBLE);
+        open.setOnClickListener(v -> { drv.setVisibility(android.view.View.VISIBLE); open.setVisibility(android.view.View.GONE); });
+        cd.addView(drv); ((LinearLayout.LayoutParams) r5.getLayoutParams()).topMargin = px(8);
+        maliOptions(drv);
+        // setup's own heat (#262: an 8+ Gen 1 ran hot through a 2 h 43 min setup): half the workers, from the next setup or shader update
+        LinearLayout cs = card(more, null, T.t(this, "Setting up"), acc);
+        check(cs, T.t(this, "Keep the phone cooler: half the workers (setup takes longer)"), "DM_SETUP_COOL", "1");
+        TextView sn = text(more, T.t(this, "Settings (picture, graphics, textures, controller buttons, touch controls, mods) are in the game: tap the ☰ button at the top of the screen, next to −, or hold − and + together on a controller for 1 second."), 13, 0xFF8A909B, false);
+        sn.setPadding(px(4), px(16), px(4), 0);
+        ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.addView(root);
+        sv.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[] { mix(acc, 0xFF0B0C10, 0.8f), 0xFF0B0C10, 0xFF0B0C10 }));
+        setContentView(sv);
+        refresh(); gameIcon();
+    }
+    private int px(float v) { return (int) (v * dp); }
+    private String gamesNamed() { List<String> n = new ArrayList<>(); for (String[] g : GameSettings.games(this)) n.add(g[1]); return String.join(" " + T.t(this, "or") + " ", n); }
+    // the game's colour: the launcher's cards, this screen's buttons
+    static int accent(String id) { String up = id.toUpperCase(java.util.Locale.ROOT);
+        return up.startsWith("0100ABF") ? 0xFF2E9BFF : up.startsWith("01008DB") ? 0xFFE0306E : up.startsWith("01008F6") ? 0xFF9B5CFF : up.startsWith("0100A3D") ? 0xFFFF4D3D : up.startsWith("01001F5") ? 0xFFD9B45A : 0xFF3DDC97; }
+    private TextView text(LinearLayout parent, String s, float size, int color, boolean bold) {
+        TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color); if (bold) t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        parent.addView(t, new LinearLayout.LayoutParams(-1, -2)); return t;
+    }
+    // a step: a rounded panel with its number in the game's colour, and its title
+    private LinearLayout card(LinearLayout parent, String num, String title, int acc) {
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(px(16), px(14), px(16), px(16));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(); bg.setColor(0xE61C1F26); bg.setCornerRadius(18 * dp); bg.setStroke(px(1), 0x33FFFFFF);
+        c.setBackground(bg);
+        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.HORIZONTAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(0, 0, 0, px(6));
+        if (num != null) { TextView n = new TextView(this); n.setText(num); n.setTextSize(14); n.setTextColor(0xFFFFFFFF); n.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); n.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable nb = new android.graphics.drawable.GradientDrawable(); nb.setShape(android.graphics.drawable.GradientDrawable.OVAL); nb.setColor(acc); n.setBackground(nb);
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(px(26), px(26)); nl.rightMargin = px(10); h.addView(n, nl); }
+        TextView t = new TextView(this); t.setText(title); t.setTextSize(17); t.setTextColor(0xFFF2F3F5); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); h.addView(t);
+        c.addView(h);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = px(12); parent.addView(c, lp); return c;
+    }
+    private LinearLayout hrow(LinearLayout parent) { LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(r, new LinearLayout.LayoutParams(-1, -2)); return r; }
+    // a button in the launcher's style: rounded, filled, no capitals; dimmed while it cannot be used (on())
+    private Button pill(LinearLayout parent, String s, int bg, int fg, android.view.View.OnClickListener l) {
+        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(15); b.setTextColor(fg); b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setStateListAnimator(null); b.setMinHeight(px(44)); b.setMinimumHeight(px(44)); b.setPadding(px(16), px(8), px(16), px(8));
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(); d.setCornerRadius(22 * dp); d.setColor(bg); b.setBackground(d);
+        b.setOnClickListener(l);
+        boolean inRow = parent.getOrientation() == LinearLayout.HORIZONTAL;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(inRow ? 0 : -1, -2, inRow ? 1 : 0); if (inRow && parent.getChildCount() > 0) lp.leftMargin = px(8);
+        parent.addView(b, lp); return b;
+    }
+    private static void on(android.view.View v, boolean enabled) { v.setEnabled(enabled); v.setAlpha(enabled ? 1f : 0.4f); }
+    private android.widget.RadioButton radio(android.widget.RadioGroup g, int id, String s, int acc) {
+        android.widget.RadioButton rb = new android.widget.RadioButton(this); rb.setId(id); rb.setText(s); rb.setTextColor(0xFFF2F3F5);
+        rb.setButtonTintList(android.content.res.ColorStateList.valueOf(acc)); g.addView(rb); return rb;
+    }
+    // back from setup opened from the launcher: the launcher again, not out of the app
+    @Override public void onBackPressed() {
+        if (status != null && !running && GameSettings.games(this).size() > 1 && !readyGames().isEmpty()) { startActivity(new Intent(this, SetupActivity.class)); finish(); return; }
+        super.onBackPressed();
+    }
+    // The launcher: the app's games side by side (their own icon, name and colour), one tap to play; a game not set up yet opens its setup. Setup and the save tools
+    //   are one tap further ("Set up or manage a game"), so the screen the player sees every day is just the games
+    private void launcher(boolean official) {
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        if (getActionBar() != null) getActionBar().hide();   // full screen: no title bar, no system bars (Immersive), the games fill it
+        Immersive.apply(this);
+        float dp = getResources().getDisplayMetrics().density;
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics(); int sw = Math.max(dm.widthPixels, dm.heightPixels), sh = Math.min(dm.widthPixels, dm.heightPixels);
+        List<String[]> all = GameSettings.games(this);
+        int[] acc = new int[all.size()];
+        for (int k = 0; k < all.size(); k++) acc[k] = accent(all.get(k)[0]);
+        // the background: the games' colours, faint, from one side to the other over near-black
+        android.graphics.drawable.GradientDrawable back = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[] { mix(acc[0], 0xFF0B0C10, 0.78f), 0xFF0B0C10, mix(acc[acc.length - 1], 0xFF0B0C10, 0.78f) });
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER); root.setBackground(back);
+        root.setPadding((int) (24 * dp), (int) (10 * dp), (int) (24 * dp), (int) (10 * dp));
+        TextView title = new TextView(this); title.setText(getApplicationInfo().loadLabel(getPackageManager())); title.setTextSize(22); title.setTextColor(0xFFF2F3F5);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); title.setGravity(Gravity.CENTER); root.addView(title);
+        if (!official) { TextView u = new TextView(this); u.setText(unofficial()); u.setTextColor(0xffff5252); u.setTextSize(12); u.setGravity(Gravity.CENTER); root.addView(u); }
+        // the cards share the screen: as wide as two fit with room around them, the icon as tall as the screen allows under the title and above the link
+        int cardW = Math.min((sw - (int) (48 * dp)) / all.size() - (int) (28 * dp), (int) (sh * 0.62f));
+        int iconS = Math.min(cardW - (int) (28 * dp), sh - (int) (210 * dp));
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER); row.setPadding(0, (int) (10 * dp), 0, (int) (6 * dp));
+        for (int k = 0; k < all.size(); k++) {
+            String[] g = all.get(k); String id = g[0]; boolean ok = isReady(id); int accent = acc[k];
+            LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding((int) (14 * dp), (int) (14 * dp), (int) (14 * dp), (int) (14 * dp));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(); bg.setColor(0xE61C1F26); bg.setCornerRadius(22 * dp); bg.setStroke((int) (2 * dp), accent);
+            card.setBackground(bg); card.setElevation(8 * dp);
+            ImageView icon = new ImageView(this); icon.setScaleType(ImageView.ScaleType.CENTER_CROP); icon.setClipToOutline(true);
+            android.graphics.drawable.GradientDrawable clip = new android.graphics.drawable.GradientDrawable(); clip.setCornerRadius(16 * dp); clip.setColor(0xFF2A2E37); icon.setBackground(clip);
+            File d = k == 0 ? GameSettings.root(this) : new File(GameSettings.root(this), id);
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(new File(d, "icon.jpg").getPath()); if (bm != null) icon.setImageBitmap(bm);
+            card.addView(icon, new LinearLayout.LayoutParams(iconS, iconS));
+            TextView name = new TextView(this); name.setText(g[1]); name.setTextSize(17); name.setTextColor(0xFFF2F3F5); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            name.setGravity(Gravity.CENTER); name.setSingleLine(true); name.setPadding(0, (int) (10 * dp), 0, (int) (8 * dp)); card.addView(name);
+            TextView go = new TextView(this); go.setText(T.t(this, ok ? "Play" : "Set up")); go.setTextSize(15); go.setTextColor(ok ? 0xFFFFFFFF : 0xFF9AA0AB); go.setGravity(Gravity.CENTER);
+            go.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); go.setPadding(0, (int) (9 * dp), 0, (int) (9 * dp));
+            android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable(); gb.setCornerRadius(20 * dp); gb.setColor(ok ? accent : 0xFF262A33); go.setBackground(gb);
+            card.addView(go, new LinearLayout.LayoutParams(iconS, -2));
+            card.setOnClickListener(v -> { GameSettings.choose(this, id);   // Play goes the way a home screen shortcut goes, not straight to the game: captured shaders are translated into the pack first (pendingWork)
+                if (ok) { Intent it = new Intent(this, SetupActivity.class); it.putExtra("game", id); it.putExtra("from_launcher", true); startActivity(it); finish(); } else openSetup(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.leftMargin = lp.rightMargin = (int) (14 * dp); row.addView(card, lp);
+        }
+        root.addView(row);
+        if (Profiles.list(GameSettings.root(this)).size() > 1) {   // who plays (Profiles): changed on the setup screen
+            TextView who = new TextView(this); who.setText(T.t(this, "Player: %s", Profiles.currentName(GameSettings.root(this))) + "  ·  " + T.t(this, "Change player"));
+            who.setTextColor(0xFFF2F3F5); who.setTextSize(15); who.setGravity(Gravity.CENTER); who.setPadding(0, (int) (2 * dp), 0, (int) (4 * dp));
+            who.setOnClickListener(v -> openSetup()); root.addView(who);
+        }
+        TextView manage = new TextView(this); manage.setText(T.t(this, "Set up or manage a game")); manage.setTextColor(0xFFC4C9D2); manage.setTextSize(14); manage.setGravity(Gravity.CENTER);
+        manage.setPadding((int) (18 * dp), (int) (7 * dp), (int) (18 * dp), (int) (7 * dp));
+        android.graphics.drawable.GradientDrawable mb = new android.graphics.drawable.GradientDrawable(); mb.setCornerRadius(16 * dp); mb.setColor(0x33FFFFFF); manage.setBackground(mb);
+        manage.setOnClickListener(v -> openSetup());
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, -2); ml.topMargin = (int) (6 * dp); root.addView(manage, ml);
+        setContentView(root);
+    }
+    private void openSetup() { Intent it = new Intent(this, SetupActivity.class); it.putExtra("setup", true); startActivity(it); finish(); }
+    private static int mix(int a, int b, float t) {   // a toward b by t (0..1), per channel
+        int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t), g = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t), bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+        return 0xFF000000 | r << 16 | g << 8 | bl;
+    }
+
+    private String envGet(String key) { return GameSettings.get(this, key); }
+    private void envSet(String key, String value) { GameSettings.set(this, key, value); }
+    // Another driver: the pipeline cache the game kept (android_main.c DM_VK_PCACHE) was compiled by the old one. Drivers are meant to refuse a cache that is not
+    // theirs, but an experimental one (PanVK) may not, so it starts empty
+    private void driverChanged() { new File(gameDir(), "vk_pipeline_cache.bin").delete(); }
+    // The Mali driver's switches (MaliDriver), shown while a PanVK package is the driver: env.txt, read before the driver opens, so they reach it as its environment
+    private LinearLayout maliBox;
+    private void maliOptions(LinearLayout root) {
+        maliBox = new LinearLayout(this); maliBox.setOrientation(LinearLayout.VERTICAL); root.addView(maliBox);
+        TextView h = new TextView(this); h.setText(T.t(this, "Mali driver (PanVK) options")); h.setTextColor(0xFFF2F3F5); h.setPadding(0, 16, 0, 0); maliBox.addView(h);
+        check(maliBox, "Driver log (for bug reports)", MaliDriver.LOG, "1");
+        check(maliBox, "Fix for the driver not starting (some Exynos and Mali-G52 phones)", MaliDriver.STRIDE, "56");
+        check(maliBox, "Late stencil (fixes black triangles or missing light; can be darker and slower)", MaliDriver.STENCIL, "1");
+        TextView hl = new TextView(this); hl.setText(T.t(this, "GPU memory reported to the game")); hl.setTextColor(0xFFF2F3F5); hl.setPadding(0, 8, 0, 0); maliBox.addView(hl);
+        android.widget.RadioGroup rg = new android.widget.RadioGroup(this); String cur = envGet(MaliDriver.HEAP);
+        for (int k = 0; k < MaliDriver.HEAP_MB.length; k++) {
+            android.widget.RadioButton b = new android.widget.RadioButton(this); b.setId(3000 + k); b.setTextColor(0xFFF2F3F5);
+            b.setText(k == 0 ? "Driver's choice (a quarter of the RAM)" : MaliDriver.HEAP_MB[k] + " MB" + (k == 2 ? " (fixes missing textures on 4 GB phones)" : "")); rg.addView(b);
+            if (MaliDriver.HEAP_MB[k].equals(cur)) b.setChecked(true);
+        }
+        rg.setOnCheckedChangeListener((g, id) -> envSet(MaliDriver.HEAP, MaliDriver.HEAP_MB[id - 3000]));
+        maliBox.addView(rg);
+    }
+    private void check(LinearLayout root, String label, String key, String on) {
+        android.widget.CheckBox c = new android.widget.CheckBox(this); c.setText(label); c.setTextColor(0xFFF2F3F5); c.setChecked(on.equals(envGet(key)));
+        c.setOnCheckedChangeListener((b, v) -> envSet(key, v ? on : "")); root.addView(c);
+    }
+    // a driver package into the app's private storage (libadrenotools loads drivers only from there): its meta.json names the library
+    private void installDriver(Uri u, String name) { status.setText(DriverPackages.install(this, u, name)); refresh(); }   // (DriverPackages: shared with the in-game menu)
+    private static void deleteTree(File f) { File[] k = f.listFiles(); if (k != null) for (File c : k) deleteTree(c); f.delete(); }
+    // the shader steps' small files (setup_game.py --scratch): app-private storage, not setup_work in shared storage, where each file goes through Android's FUSE layer
+    //   (#262, an S25+: 10,000 small files written in 0.5 s in private storage, 26 s in shared storage; the setup writes about 130,000). The same partition: no less room
+    static File scratchDir(Context c, File game) { return new File(new File(c.getNoBackupFilesDir(), "setup_scratch"), game.getName()); }
+    private static long treeSize(File f) { if (f.isFile()) return f.length(); long s = 0; File[] k = f.listFiles(); if (k != null) for (File c : k) s += treeSize(c); return s; }
+    // What a setup that stopped leaves behind (#47: 26 GB for a 10 GB game): its unpacked game in setup_work (about 12 GB; any later setup unpacks the game again, so it
+    //   is never read once the app has restarted) and its scan, and the loose shader folder (vk/) of setups made before the shader pack. Not while a setup runs, nor
+    //   within 10 minutes of its log changing (a setup still going); a translation a later "Set up again" can keep (translated.json, setup_game.py) stays
+    private void cleanLeftovers() {
+        if (running) return;
+        final List<File> dirs = new ArrayList<>(); File root = GameSettings.root(this); List<String[]> gs = GameSettings.games(this);
+        for (int i = 0; i < gs.size(); i++) dirs.add(i == 0 ? root : new File(root, gs.get(i)[0]));
+        new Thread(() -> {
+            long freed = 0;
+            for (File game : dirs) {
+                File work = new File(game, "setup_work"), log = new File(work, "setup.log");
+                if (running || (log.isFile() && System.currentTimeMillis() - log.lastModified() < 10 * 60 * 1000L)) continue;
+                boolean keepXlate = new File(work, "translated.json").isFile();
+                List<File> w = new ArrayList<>();
+                for (File d : new File[] { work, scratchDir(this, game) }) { File[] k = d.listFiles(); if (k != null) w.addAll(Arrays.asList(k)); }
+                for (File f : w) { String n = f.getName();
+                    boolean drop = n.equals("extract") || n.equals("shader_pkg") || n.equals("cas") || n.equals("aoc") || n.startsWith("dmsh_")
+                        || n.equals("shaders.raw.pak") || n.equals("shaders.new.pak") || (!keepXlate && (n.equals("vk") || n.equals("shader_cache")));
+                    if (drop && !running) { freed += treeSize(f); deleteTree(f); } }
+                // what v0.69-v0.76's fast setup left for its background part (rest.json, rest/): nothing reads it any more, and a full Set up translates those shaders
+                for (String n : new String[] { "rest.json", "rest", "game_running" }) { File f = new File(game, n); if (f.exists() && !running) { freed += treeSize(f); deleteTree(f); } }
+                File vk = new File(game, "vk");
+                if (vk.isDirectory() && new File(game, "shaders.pak").isFile() && new File(game, "ready").isFile() && !running) { freed += treeSize(vk); deleteTree(vk); }
+            }
+            if (freed > (64L << 20)) { final String gb = String.format(java.util.Locale.ROOT, "%.1f", freed / 1e9);
+                runOnUiThread(() -> { if (status != null && status.getText().length() == 0) status.setText(T.t(this, "Freed %s GB left over from an earlier setup.", gb)); }); }
+        }).start();
+    }
+    private void refresh() {
+        if (driverText != null) { String d = envGet("DM_VK_DRIVER"), fail = DriverPackages.failed(this);   // (fail: a package the app switched off, and why)
+                                  driverText.setText((d.isEmpty() ? T.t(this, "the phone's own Vulkan driver") : new File(d).getParentFile().getName() + " (" + new File(d).getName() + ")")
+                                                     + (fail.isEmpty() ? "" : "\n" + T.t(this, "Switched off because it did not work: %s", fail)));
+                                  if (maliBox != null) maliBox.setVisibility(MaliDriver.isPanvk(d) ? android.view.View.VISIBLE : android.view.View.GONE); }
+        if (!running) { List<String> n = new ArrayList<>(); for (String g : games) n.add("✓ " + new File(g).getName());
+            gameText.setText(games.isEmpty() ? T.t(this, "none chosen") : String.join("\n", n) + (remembered ? "\n" + T.t(this, "(the files of your last setup)") : "")); }
+        boolean keys = new File(keysDir(), "prod.keys").exists();
+        keysText.setText(keys ? "✓ prod.keys" + (new File(keysDir(), "title.keys").exists() ? " + title.keys" : "") + " " + T.t(this, "(kept in the app's private storage)")
+                              : nupOnly() ? T.t(this, "not needed for a .nup file") : T.t(this, "none chosen"));
+        on(setup, !running && (keys || nupOnly()) && !games.isEmpty()); on(play, !running && ready()); on(clear, !running && !games.isEmpty());
+        play.setVisibility(ready() ? android.view.View.VISIBLE : android.view.View.GONE);
+        on(saveExport, !running && setUp()); on(saveImport, !running && setUp());
+        { File r = GameSettings.root(this); int n = Profiles.list(r).size();
+          playerText.setText(T.t(this, "Player: %s", Profiles.currentName(r)));
+          switchBtn.setVisibility(n > 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+          on(switchBtn, !running); on(addBtn, !running); on(renameBtn, !running); on(deleteBtn, !running && n > 1); on(startOverBtn, !running && setUp());
+          restoreBtn.setVisibility(Profiles.hasBackup(GameSettings.saveDirs(this)) ? android.view.View.VISIBLE : android.view.View.INVISIBLE); on(restoreBtn, !running); }
+        saveBox.setVisibility(setUp() || iconFile().exists() ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (running && status.getText().length() == 0)   // a new screen while the setup (or a copy) another one started still runs
+            status.setText(T.t(this, "Setup is still running in the background. Wait a few minutes, then close and reopen the app to see whether it has finished."));
+        if (!running && setUp() && !chainCurrent() && !shadersOnly() && status.getText().length() == 0)
+            status.setText(T.t(this, "This app version translates the game's shaders differently: choose your files and press Set up the game again (the save data is kept)."));
+        shortcut.setVisibility(iconFile().exists() ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+    // all-files access, asked for once a screen: back from Android's settings the picker opens by itself; refused, the files chosen are copied into the app instead
+    private boolean askedAccess, pickAfterAccess;
+    @Override protected void onResume() {
+        super.onResume(); inFront = true;
+        if (pickAfterAccess) { pickAfterAccess = false; pick(PICK_GAME, true); }
+    }
+    private void pick(int what, boolean multi) {
+        if (running) { status.setText(T.t(this, "Please wait for the current setup or file copy to finish.")); return; }
+        if (what == PICK_GAME && Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager() && !askedAccess) {   // read the dump in place: all-files access
+            askedAccess = true; pickAfterAccess = true;
+            status.setText(T.t(this, "Allow access to all files so the app can read your dump where it is (it is several GB; nothing is copied)."));
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); return; }
+            catch (android.content.ActivityNotFoundException e) { pickAfterAccess = false; } }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
+        startActivityForResult(i, what);
+    }
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (res != RESULT_OK) return;
+        if (data == null) { status.setText(T.t(this, "The file picker returned no selected file. Try the phone's Files app and select a file from Downloads or Documents.")); return; }
+        if (req == PICK_SAVE_EXPORT) { exportSave(data.getData()); return; }
+        if (req == PICK_SAVE_IMPORT) { importSave(data.getData()); return; }
+        List<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) uris.add(data.getClipData().getItemAt(k).getUri()); else if (data.getData() != null) uris.add(data.getData());
+        if (uris.isEmpty()) { status.setText(T.t(this, "The file picker did not return a file. Try the phone's Files app and select a file from Downloads or Documents.")); return; }
+        if (req == PICK_GAME && remembered) { games.clear(); remembered = false; }   // (files chosen now replace the last setup's, not join them)
+        List<PickedGame> imports = new ArrayList<>(); List<String> problems = new ArrayList<>();
+        for (Uri u : uris) {
+            String name = nameOf(u);
+            if (req == PICK_DRIVER) { installDriver(u, name); continue; }
+            if (req == PICK_KEYS) { String why = installKeys(u, name); if (why != null) problems.add(why); }
+            else {
+                String why = gameFileProblem(u, name); if (why != null) { problems.add(why); continue; }
+                String p = pathOf(u);
+                if (p == null) imports.add(new PickedGame(u, name));
+                else if (!games.contains(p)) games.add(p);
+            }
+        }
+        refresh();
+        if (!problems.isEmpty()) status.setText(String.join("\n", problems));
+        else if (req == PICK_GAME && imports.isEmpty()) { String why = mixedGames(); status.setText(why != null ? why : ""); }
+        if (!imports.isEmpty()) {
+            importGames(imports);
+        }
+    }
+    // a key file, by its contents: prod.keys names its keys (header_key, master_key_00, ...); title.keys is lines of title ID = title key. null, or why not
+    private String installKeys(Uri u, String name) {
+        byte[] b;
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) return T.t(this, "Could not read %s.", name);
+            ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] buf = new byte[1 << 16]; int n;
+            while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); if (o.size() > (4 << 20)) return T.t(this, "%s is not a key file: choose prod.keys (and title.keys).", name); }
+            b = o.toByteArray();
+        } catch (IOException | SecurityException e) { return T.t(this, "Could not read %s.", name) + " " + e.getMessage(); }
+        String t = new String(b, java.nio.charset.StandardCharsets.ISO_8859_1).toLowerCase(java.util.Locale.ROOT);
+        String to = t.contains("header_key") || t.contains("master_key_") || t.contains("key_area_key") ? "prod.keys"
+                  : t.matches("(?s)\\s*[0-9a-f]{32}\\s*=\\s*[0-9a-f]{32}.*") ? "title.keys" : null;
+        if (to == null) return T.t(this, "%s is not a key file: choose prod.keys (and title.keys).", name);
+        try (OutputStream out = new FileOutputStream(new File(keysDir(), to))) { out.write(b); } catch (IOException e) { return T.t(this, "Could not read %s.", name) + " " + e.getMessage(); }
+        return null;
+    }
+    // a game file the setup can read: an .nsp (PFS0) or .xci (HEAD at 0x100); compressed ones (.nsz / .xcz) and anything else are said so now, not after minutes of setup
+    private String gameFileProblem(Uri u, String name) {
+        String n = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".nsz") || n.endsWith(".xcz")) return T.t(this, "%s is compressed (NSZ): decompress it to .nsp / .xci first, then choose that.", name);
+        if (n.endsWith(".keys") || n.endsWith(".txt")) return T.t(this, "%s is not a game file: choose it under Your keys.", name);
+        byte[] h = new byte[0x10000]; int got = 0;
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) return null;   // (the copy or the setup says what is wrong)
+            int r; while (got < h.length && (r = in.read(h, got, h.length - got)) > 0) got += r;
+        } catch (IOException | SecurityException e) { return null; }
+        if (got >= 0x48 && h[0] == 'N' && h[1] == 'U' && h[2] == 'P' && h[3] == 1) {   // a NUP (a Switch 2 dump in one file, nup_read.py): its header's file size (+0x40) against the file's
+            long want = java.nio.ByteBuffer.wrap(h, 0x40, 8).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(), have = sizeOf(u);
+            if (have >= 0 && have < want) return T.t(this, "%s is incomplete: it holds %s of its %s MB. It was cut short while being copied or downloaded: copy the whole file again.", name, have >> 20, want >> 20);
+            return null;
+        }
+        boolean pfs0 = got >= 4 && h[0] == 'P' && h[1] == 'F' && h[2] == 'S' && h[3] == '0', xci = got >= 0x104 && h[0x100] == 'H' && h[0x101] == 'E' && h[0x102] == 'A' && h[0x103] == 'D';
+        if (!pfs0 && !xci) return T.t(this, "%s is not a Switch game file (.nsp, .xci or .nup).", name);
+        if (pfs0 && got >= 0x10) {   // the files it holds (offset, size) end where the NSP should: shorter, a copy or download stopped early
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(h, 0, got).order(java.nio.ByteOrder.LITTLE_ENDIAN); int cnt = b.getInt(4), str = b.getInt(8);
+            if (cnt > 0 && 0x10 + 0x18L * cnt <= got && str >= 0) {
+                long end = 0; for (int i = 0; i < cnt; i++) end = Math.max(end, b.getLong(0x10 + 0x18 * i) + b.getLong(0x10 + 0x18 * i + 8));
+                long want = 0x10 + 0x18L * cnt + str + end, have = sizeOf(u);
+                if (have >= 0 && have < want) return T.t(this, "%s is incomplete: it holds %s of its %s MB. It was cut short while being copied or downloaded: copy the whole file again.", name, have >> 20, want >> 20);
+            }
+        }
+        return null;
+    }
+    // a NUP container (one file holding the whole game, a Switch 2 dump): read by the setup itself, with no keys (setup_game.py unpack_nup)
+    static boolean isNup(String path) {
+        byte[] h = new byte[4];
+        try (InputStream in = new FileInputStream(path)) { return in.read(h) == 4 && h[0] == 'N' && h[1] == 'U' && h[2] == 'P' && h[3] == 1; } catch (IOException | SecurityException e) { return false; }
+    }
+    // every chosen file is a .nup: no keys are needed
+    private boolean nupOnly() { if (games.isEmpty()) return false; for (String g : games) if (!isNup(g)) return false; return true; }
+    private long sizeOf(Uri u) { String p = pathOf(u); return p != null ? new File(p).length() : documentSize(u); }
+    // the title ID in a dump's file name ([0100ABF008968000]), or -1
+    private static long titleId(String path) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[(0100[0-9A-Fa-f]{12})\\]").matcher(new File(path).getName());
+        return m.find() ? Long.parseUnsignedLong(m.group(1), 16) : -1;
+    }
+    // the game a title ID belongs to: an update is the game's ID + 0x800, a DLC the game's ID + 0x1000 + its number
+    private static long appOf(long tid) { return ((tid >> 12) & 1) == 1 ? (tid & ~0xFFFL) - 0x1000 : tid & ~0xFFFL; }
+    // files of two different games chosen together (Sword's base game and Shield's update, say): said before the setup, which takes one game at a time
+    private String mixedGames() {
+        Set<Long> apps = new HashSet<>(); for (String g : games) { long t = titleId(g); if (t >= 0) apps.add(appOf(t)); }
+        if (apps.size() < 2) return null;
+        List<String> names = new ArrayList<>();
+        for (long a : apps) { String nm = String.format("%016X", a); for (String[] g : GameSettings.games(this)) if (g[0].equalsIgnoreCase(nm)) nm = g[1]; names.add(nm); }
+        return T.t(this, "These files are from different games (%s): set up one game at a time. Tap Clear and choose the files of one game.", String.join(", ", names));
+    }
+    // Clear: the files chosen so far, and the copies of them in the app's storage
+    private void clearGames() {
+        if (running) return;
+        for (File f : importedGames) f.delete();
+        importedGames.clear(); games.clear(); remembered = false; status.setText(""); refresh();
+    }
+    // copies made for an earlier setup that did not finish (the app closed, the setup failed): chosen again rather than left taking space
+    private File importDir() { return new File(GameSettings.root(this), "imported"); }
+    private void restoreImported() {
+        if (running) return;
+        File[] fs = importDir().listFiles(); if (fs == null) return;
+        for (File f : fs) { if (!f.isFile() || f.length() == 0) { f.delete(); continue; } if (!games.contains(f.getPath())) { games.add(f.getPath()); importedGames.add(f); } }
+    }
+    private String nameOf(Uri u) { try (Cursor c = getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst()) return c.getString(0); } catch (Exception e) { } return u.getLastPathSegment(); }
+    // Resolve document-provider paths for in-place reads; copying multi-gigabyte game files into the app is not practical.
+    private String pathOf(Uri u) {
+        if ("file".equals(u.getScheme())) return readableFile(u.getPath());
+        if (DocumentsContract.isDocumentUri(this, u)) {
+            try {
+                String id = DocumentsContract.getDocumentId(u);
+                if (id.startsWith("raw:")) return readableFile(id.substring(4));
+                // the picker's Downloads entry: msf:<MediaStore id> (Android 10+), whose _data the media index knows; a copy of a several-GB dump is the fallback
+                if (id.startsWith("msf:")) {
+                    try (Cursor c = getContentResolver().query(android.provider.MediaStore.Files.getContentUri("external", Long.parseLong(id.substring(4))), new String[] { "_data" }, null, null, null)) {
+                        if (c != null && c.moveToFirst() && !c.isNull(0)) { String p = readableFile(c.getString(0)); if (p != null) return p; }
+                    } catch (NumberFormatException | SecurityException e) { }
+                }
+                if ("com.android.externalstorage.documents".equals(u.getAuthority())) {
+                    int sep = id.indexOf(':');
+                    if (sep > 0) {
+                        String volume = id.substring(0, sep), relative = id.substring(sep + 1);
+                        File root = "primary".equalsIgnoreCase(volume) ? Environment.getExternalStorageDirectory() : new File("/storage", volume);
+                        return readableFile(new File(root, relative).getPath());
+                    }
+                }
+            } catch (IllegalArgumentException e) { }
+        }
+        try (Cursor c = getContentResolver().query(u, new String[] { "_data" }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int column = c.getColumnIndex("_data");
+                if (column >= 0) return readableFile(c.getString(column));
+            }
+        } catch (IllegalArgumentException | SecurityException e) { }
+        return null;
+    }
+    private String readableFile(String path) { if (path == null) return null; File f = new File(path); return f.isFile() && f.canRead() ? f.getPath() : null; }
+    private static void copy(InputStream in, OutputStream out) throws IOException { byte[] buf = new byte[1 << 16]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); }
+
+    private long documentSize(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.SIZE }, null, null, null)) {
+            return c != null && c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : -1;
+        } catch (IllegalArgumentException | SecurityException e) { return -1; }
+    }
+    private void importGames(List<PickedGame> imports) {
+        running = true; refresh();
+        gameText.setText(T.t(this, "Copying %d selected file(s) into app storage...", imports.size()));
+        status.setText(T.t(this, "Copying %d selected game file(s) into app storage; large files need extra free space...", imports.size()));
+        new Thread(() -> {
+            List<File> copied = new ArrayList<>();
+            String error = null;
+            try {
+                File dir = importDir();
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("could not create app storage for the selected game file");
+                for (PickedGame picked : imports) {
+                    File destination = uniqueImportFile(dir, picked.name);
+                    long size = documentSize(picked.uri);
+                    long available = new StatFs(dir.getPath()).getAvailableBytes();
+                    if (size >= 0 && available < size + (512L << 20))
+                        throw new IOException("not enough free space to copy " + picked.name + "; select it from phone storage where possible or free at least " + size / (1L << 20) + " MB");
+                    runOnUiThread(() -> status.setText("Copying " + picked.name + " (" + (size >= 0 ? size / (1L << 20) + " MB" : "size unknown") + ") into app storage..."));
+                    try (InputStream in = getContentResolver().openInputStream(picked.uri);
+                         OutputStream out = new BufferedOutputStream(new FileOutputStream(destination))) {
+                        if (in == null) throw new IOException("the file provider could not open " + picked.name);
+                        byte[] buffer = new byte[1 << 20]; int n;
+                        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                    } catch (IOException | SecurityException e) { destination.delete(); throw e; }
+                    if (!destination.isFile() || destination.length() == 0) { destination.delete(); throw new IOException("the selected file was empty or could not be copied: " + picked.name); }
+                    if (size >= 0 && destination.length() != size) { long got = destination.length(); destination.delete();
+                        throw new IOException(T.t(this, "the copy of %s stopped early (%s of %s MB): choose it again, ideally from the phone's own storage", picked.name, got >> 20, size >> 20)); }
+                    copied.add(destination);
+                }
+            } catch (IOException | SecurityException | IllegalArgumentException e) { error = e.getMessage(); }
+            final String failure = error;
+            runOnUiThread(() -> {
+                running = false;
+                for (File file : copied) { games.add(file.getPath()); importedGames.add(file); }
+                String mixed = mixedGames();
+                if (failure == null) status.setText(mixed != null ? mixed : T.t(this, "Game file(s) copied into app storage and selected."));
+                else status.setText(T.t(this, "Could not import game file: %s", failure) + (copied.isEmpty() ? "" : " " + T.t(this, "Previously copied selections are ready.")));
+                refresh();
+            });
+        }).start();
+    }
+    private static String safeFileName(String name) {
+        String base = new File(name == null ? "game.nsp" : name).getName().replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+        return base.isEmpty() ? "game.nsp" : base;
+    }
+    private static File uniqueImportFile(File directory, String name) throws IOException {
+        File root = directory.getCanonicalFile();
+        String base = safeFileName(name), stem = base, ext = "";
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) { stem = base.substring(0, dot); ext = base.substring(dot); }
+        for (int suffix = 1; ; suffix++) {
+            String candidate = stem + (suffix == 1 ? "" : " (" + suffix + ")") + ext;
+            File file = new File(root, candidate).getCanonicalFile();
+            if (!file.getParentFile().equals(root)) throw new IOException("invalid game file name");
+            if (!file.exists()) return file;
+        }
+    }
+
+    private void chooseSaveExport() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/zip"); i.putExtra(Intent.EXTRA_TITLE, GameSettings.saveZipName(this));
+        startActivityForResult(i, PICK_SAVE_EXPORT);
+    }
+    private void chooseSaveImport() {   // any file: a ZIP a browser or a chat app saved is often typed octet-stream / x-zip-compressed and the picker greyed it out
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, PICK_SAVE_IMPORT);
+    }
+    private void importSave(Uri source) {
+        if (source == null) { status.setText(T.t(this, "Choose the save ZIP you edited or exported.")); return; }
+        running = true; refresh(); status.setText(T.t(this, "Importing save archive..."));
+        new Thread(() -> {
+            String result;
+            try (InputStream input = getContentResolver().openInputStream(source)) {
+                if (input == null) throw new IOException("the file provider could not open the selected archive");
+                int files = SaveImport.install(input, new File(GameSettings.saveRoot(this), "save_import"), nameOf(source));   // (the chosen player's: android_main.c installs it at the next start)
+                result = T.t(this, "Imported %d save file(s) into %s (%s). Tap Play to load it; your current save is kept as a backup.", files, game()[1], SaveImport.lastFiles);
+            } catch (IOException | SecurityException e) {
+                result = T.t(this, "Could not import save data: %s", e.getMessage());
+            }
+            final String message = result;
+            runOnUiThread(() -> { running = false; status.setText(message); refresh(); });
+        }).start();
+    }
+    private void exportSave(Uri destination) {
+        if (destination == null) return;
+        File save = GameSettings.activeSave(this);   // (the chosen player's, in Documents when the Save folder is set there)
+        status.setText(T.t(this, "Exporting save data..."));
+        new Thread(() -> {
+            String result;
+            try {
+                OutputStream output = getContentResolver().openOutputStream(destination, "wt");
+                if (output == null) throw new IOException("could not open the selected destination");
+                int files;
+                try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(output)) { files = addSaveFiles(save.getCanonicalFile(), save.getCanonicalFile(), zip); }
+                result = "Exported " + files + " save file" + (files == 1 ? "" : "s") + ".";
+            } catch (IOException e) { result = "Could not export save data: " + e.getMessage(); }
+            final String message = result;
+            runOnUiThread(() -> status.setText(message));
+        }).start();
+    }
+    // ---------- Players (Profiles) and Start over. Only here, with the game closed (onCreate sends the app's icon back to a running game), and not during a setup or an import.
+    //   The engine takes the chosen player's save at its next start (android_main.c choose_profile)
+    private boolean busy() { if (!running && !GameActivity.alive) return false; status.setText(T.t(this, "Please wait for the current setup or file copy to finish.")); return true; }
+    private void switchPlayer() {
+        if (busy()) return;
+        File r = GameSettings.root(this); List<String[]> ps = Profiles.list(r); String cur = Profiles.current(r);
+        String[] names = new String[ps.size()]; int at = 0;
+        for (int k = 0; k < ps.size(); k++) { names[k] = ps.get(k)[1]; if (ps.get(k)[0].equals(cur)) at = k; }
+        new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "Who is playing?"))
+            .setSingleChoiceItems(names, at, (d, w) -> { d.dismiss(); if (busy()) return;
+                try { Profiles.choose(r, ps.get(w)[0]); status.setText(T.t(this, "Now playing as %s.", ps.get(w)[1])); } catch (IOException e) { status.setText(T.t(this, "That did not work: %s", e.getMessage())); }
+                refresh(); })
+            .setNegativeButton(T.t(this, "Cancel"), null).show();
+    }
+    // id null: a new player (chosen straight away); else that player's new name
+    private void nameDialog(String id) {
+        if (busy()) return;
+        File r = GameSettings.root(this); List<String[]> ps = Profiles.list(r); String[] p = id == null ? null : Profiles.find(ps, id);
+        android.widget.EditText e = new android.widget.EditText(this); e.setSingleLine(true);
+        e.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(Profiles.MAX_NAME) });
+        int k = ps.size() + 1; while (Profiles.nameProblem(ps, T.t(this, "Player %d", k), null) != null) k++;   // (the first "Player n" not taken)
+        e.setText(p != null ? p[1] : T.t(this, "Player %d", k)); e.selectAll();
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this); box.setPadding(px(20), px(8), px(20), 0); box.addView(e);
+        new android.app.AlertDialog.Builder(this).setTitle(p == null ? T.t(this, "New player") : T.t(this, "Rename player")).setView(box)
+            .setPositiveButton(p == null ? T.t(this, "Add") : T.t(this, "Rename"), (d, w) -> { if (busy()) return;
+                String name = Profiles.clean(e.getText().toString()), why = Profiles.nameProblem(Profiles.list(r), name, id);
+                if (why != null) { status.setText(why.startsWith("Type") ? T.t(this, "Type a name.") : T.t(this, "That name is taken.")); return; }
+                try {
+                    if (p == null) { Profiles.choose(r, Profiles.add(r, name)); status.setText(T.t(this, "Added %s. Their game starts from the beginning.", name)); }
+                    else { Profiles.rename(r, id, name); status.setText(""); }
+                } catch (IOException x) { status.setText(T.t(this, "That did not work: %s", x.getMessage())); }
+                refresh(); })
+            .setNegativeButton(T.t(this, "Cancel"), null).show();
+    }
+    private void deletePlayer() {
+        if (busy()) return;
+        File r = GameSettings.root(this); String id = Profiles.current(r), name = Profiles.currentName(r);
+        if (Profiles.list(r).size() <= 1) return;
+        new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "Delete %s?", name))
+            .setMessage(T.t(this, "The saves of %s in every game in this app are deleted for good. Export them first if you want to keep them.", name))
+            .setPositiveButton(T.t(this, "Delete"), (d, w) -> { if (busy()) return;
+                try { Profiles.delete(r, id, GameSettings.dirs(this)); status.setText(T.t(this, "%s deleted. Now playing as %s.", name, Profiles.currentName(r))); }
+                catch (IOException x) { status.setText(T.t(this, "That did not work: %s", x.getMessage())); }
+                refresh(); })
+            .setNegativeButton(T.t(this, "Cancel"), null).show();
+    }
+    private static String stamp() { return new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(new java.util.Date()); }
+    // Start over: the chosen player's save in this game put aside as a backup (save.bak-<date> beside it, the older backup deleted), so the game starts anew
+    private void startOver() {
+        if (busy()) return;
+        String name = Profiles.currentName(GameSettings.root(this));
+        new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "Start over?"))
+            .setMessage(T.t(this, "%s starts %s again from the beginning. The current save is kept as a backup, and Restore the previous save brings it back. Only one backup is kept: an older one is deleted.", name, gameName()))
+            .setPositiveButton(T.t(this, "Start over"), (d, w) -> { if (busy()) return;
+                try { int n = Profiles.startOver(GameSettings.saveDirs(this), stamp());
+                      status.setText(n > 0 ? T.t(this, "Done: the game starts from the beginning. The old save is kept as a backup.") : T.t(this, "There is no save yet: the game already starts from the beginning.")); }
+                catch (IOException x) { status.setText(T.t(this, "That did not work: %s", x.getMessage())); }
+                refresh(); })
+            .setNegativeButton(T.t(this, "Cancel"), null).show();
+    }
+    // Restore: the backup and the save change places, so nothing is lost and the player can switch back
+    private void restoreSave() {
+        if (busy()) return;
+        new android.app.AlertDialog.Builder(this).setTitle(T.t(this, "Restore the previous save?"))
+            .setMessage(T.t(this, "The backup becomes the save again, and the save you have now becomes the backup, so you can switch back."))
+            .setPositiveButton(T.t(this, "Restore"), (d, w) -> { if (busy()) return;
+                try { Profiles.restore(GameSettings.saveDirs(this), stamp()); status.setText(T.t(this, "The previous save is back.")); }
+                catch (IOException x) { status.setText(T.t(this, "That did not work: %s", x.getMessage())); }
+                refresh(); })
+            .setNegativeButton(T.t(this, "Cancel"), null).show();
+    }
+    private int addSaveFiles(File root, File directory, java.util.zip.ZipOutputStream zip) throws IOException {
+        File[] children = directory.listFiles();
+        if (children == null) throw new IOException("could not read " + directory);
+        int count = 0;
+        String rootPath = root.getPath() + File.separator;
+        for (File child : children) {
+            File canonical = child.getCanonicalFile();
+            if (!child.getAbsolutePath().equals(canonical.getPath())) throw new IOException("save contains a symbolic link");
+            if (!canonical.getPath().startsWith(rootPath)) throw new IOException("save contains a link outside its folder");
+            if (canonical.isDirectory()) { count += addSaveFiles(root, canonical, zip); continue; }
+            if (!canonical.isFile()) continue;
+            String relative = root.toPath().relativize(canonical.toPath()).toString().replace(File.separatorChar, '/');
+            zip.putNextEntry(new ZipEntry(relative));
+            try (InputStream input = new FileInputStream(canonical)) { copy(input, zip); }
+            zip.closeEntry(); count++;
+        }
+        return count;
+    }
+
+    // the game's base, update and DLC told apart by their file names (the title ID ends 000 for the base, 800 for the update; [UPD] / [DLC] tags), else by size
+    private String[] sortGames() {
+        String base = null, upd = null; List<String> dlc = new ArrayList<>();
+        for (String g : games) { String n = new File(g).getName().toUpperCase(); long t = titleId(g);
+            if (t >= 0 && ((t >> 12) & 1) == 1) dlc.add(g);
+            else if (t >= 0 && (t & 0xFFF) == 0x800) upd = g;
+            else if (t >= 0 && (t & 0xFFF) == 0 && base == null) base = g;
+            else if (n.contains("[UPD]") || n.contains("800]")) upd = g; else if (n.contains("[DLC]") || n.contains("[AOC]")) dlc.add(g);
+            else if (base == null || new File(g).length() > new File(base).length()) { if (base != null) dlc.add(base); base = g; } else dlc.add(g); }
+        if (base == null && upd != null) { base = upd; upd = null; }   // (only an update chosen, or an update holding the base game: the unpacker says which it is)
+        if (base == null && !dlc.isEmpty()) base = dlc.remove(0);
+        List<String> a = new ArrayList<>(); a.add(base); a.add(upd); a.addAll(dlc); return a.toArray(new String[0]);
+    }
+    // the folder of the installed app's APKs (base and splits) that holds this game (GameSettings.setupFromApp), or null
+    private String installedApp() {
+        String pkg = GameSettings.setupFromApp(this); if (pkg == null) return null;
+        try { android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            File d = new File(ai.sourceDir).getParentFile(); return d != null && new File(ai.sourceDir).canRead() ? d.getPath() : null; }
+        catch (Exception e) { return null; }
+    }
+    private void startSetupFromApp() {
+        String dir = installedApp(); if (running || dir == null) return;
+        bar.setMax(600); bar.setProgress(0); status.setText(T.t(this, "Preparing..."));
+        resumes = 0; workerCap = 0; runFullSetup(new ArrayList<>(Arrays.asList("--installed", dir)));
+    }
+    private void startSetup(boolean allowDamaged) {
+        if (running || games.isEmpty()) return;
+        shadersOnlyRun = false;
+        offerAnyway = false; anyway.setVisibility(android.view.View.GONE); report.setVisibility(android.view.View.GONE);
+        String mixed = mixedGames(); if (mixed != null) { status.setText(mixed); return; }
+        for (String g : games) if (!new File(g).canRead()) { status.setText(T.t(this, "Could not read %s.", new File(g).getName()) + " " + T.t(this, "Tap Clear and choose your files again.")); return; }
+        // Sword and Shield run on update 1.3.2 only: a base game named [v0] chosen without any update is said now, not after the unpacking (only for .nsp files named
+        //   with their title IDs: an .xci, or a dump named otherwise, can hold the update, and the setup checks the version itself)
+        { boolean nsp = true, named = true, hasUpd = false, v0 = false;
+          for (String f : games) { String n = new File(f).getName().toLowerCase(java.util.Locale.ROOT); long t = titleId(f);
+              nsp &= n.endsWith(".nsp"); named &= t >= 0; if (t >= 0 && (t & 0xFFF) == 0x800) hasUpd = true; if (t >= 0 && (t & 0xFFF) == 0 && n.contains("[v0]")) v0 = true; }
+          if (nsp && named && v0 && !hasUpd) { status.setText(T.t(this, "Your files are the base game only: this app needs the %s update too. Choose the update (.nsp, its title ID ends in 800) as well.", GameSettings.version(this))); return; } }
+        // a .nup holds the whole game (update and DLC too): it is set up alone, without keys
+        boolean nup = false; for (String f : games) nup |= isNup(f);
+        if (nup && games.size() > 1) { status.setText(T.t(this, "A .nup file holds the whole game: choose it alone. Tap Clear, then choose only the .nup file.")); return; }
+        bar.setMax(600); bar.setProgress(0); status.setText(T.t(this, "Preparing..."));
+        String[] g = sortGames(); List<String> cmd = new ArrayList<>();
+        if (!nup) { cmd.add("--keys"); cmd.add(keysDir().getPath()); }
+        cmd.add("--base"); cmd.add(g[0]);
+        if (g[1] != null) { cmd.add("--update"); cmd.add(g[1]); }
+        for (int k = 2; k < g.length; k++) { cmd.add("--dlc"); cmd.add(g[k]); }
+        if (allowDamaged) cmd.add("--allow-damaged");
+        resumes = 0; workerCap = 0; runFullSetup(cmd);
+    }
+    // Android's memory killer can stop the whole setup on phones that guard memory closely (#51 / #52: "setup stopped (137)" during the shader translation): it is
+    //   started again with --resume, up to 3 times, with half the workers each time; the setup goes on from the translation (setup_game.py resume.json)
+    private int resumes, workerCap;
+    private void runFullSetup(List<String> cmd) {
+        askNotify();
+        runSetup(cmd, err -> {
+            if (err != null && err.contains("(137)") && resumes < 3) {
+                resumes++; workerCap = Math.max(1, (workerCap > 0 ? workerCap : setupWorkers()) / 2);
+                status.setText(T.t(this, "Android stopped the setup to free memory: going on from where it was (%s of 3)...", resumes));
+                List<String> again = new ArrayList<>(cmd); if (!again.contains("--resume")) again.add("--resume"); runFullSetup(again); return;
+            }
+            if (err != null && offerAnyway) anyway.setVisibility(android.view.View.VISIBLE);
+            if (report != null) report.setVisibility(err != null ? android.view.View.VISIBLE : android.view.View.GONE);
+            bar.setProgress(err == null ? 600 : bar.getProgress());
+            status.setText(err == null ? T.t(this, "Ready: tap Play.") : T.t(this, "Setup failed: %s", err) + "\n" + T.t(this, "Make a debug report (below) and attach it to your report: it holds the setup log."));
+            notifyDone(err);
+            if (err == null) {
+                rememberFiles();
+                for (File file : importedGames) file.delete();
+                importedGames.clear();
+                importDir().delete(); games.clear();
+                if (gameIcon() != null) pinShortcut();
+            }
+        });
+    }
+    private int workers() { return workerCap > 0 ? workerCap : setupWorkers(); }
+    // Setup or a shader update finished or failed while the player was in another app: a notification says so (before, only the silent "Running" one went away, and
+    //   the screen said to close and reopen the app to see). Android 13+: the permission is asked for when such a run starts
+    private boolean inFront;
+    @Override protected void onPause() { inFront = false; super.onPause(); }
+    private void askNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            try { requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 41); } catch (RuntimeException e) { }
+    }
+    private void notifyDone(String err) {
+        if (inFront) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE); if (nm == null) return;
+            android.app.Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) { nm.createNotificationChannel(new android.app.NotificationChannel("nxnative_setup", T.t(this, "Setup finished"), android.app.NotificationManager.IMPORTANCE_DEFAULT));
+                b = new android.app.Notification.Builder(this, "nxnative_setup"); } else b = new android.app.Notification.Builder(this);
+            Intent open = new Intent(this, SetupActivity.class).putExtra("setup", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(this, 42, open, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            nm.notify(7102, b.setSmallIcon(getApplicationInfo().icon).setContentTitle(gameName())
+                .setContentText(err == null ? T.t(this, "Ready: tap Play.") : T.t(this, "Setup failed: %s", err)).setContentIntent(pi).setAutoCancel(true).build());
+        } catch (RuntimeException e) { }
+    }
+    // The files of the last setup that finished (read in place, not copies): chosen again on this screen, so a "Set up again" after an update or a failed start is one
+    //   tap (players chose their dump again each time, #141 #423). Kept per game folder; a file moved or deleted since is left out
+    private File lastFiles() { return new File(gameDir(), "last_files.txt"); }
+    private void rememberFiles() {
+        List<String> keep = new ArrayList<>(); for (String g : games) { boolean copy = false; for (File f : importedGames) if (f.getPath().equals(g)) copy = true; if (!copy) keep.add(g); }
+        if (keep.isEmpty()) return;
+        try (FileWriter w = new FileWriter(lastFiles())) { for (String g : keep) w.write(g + "\n"); } catch (IOException e) { }
+    }
+    private boolean remembered;
+    private void restoreFiles() {
+        if (running || !games.isEmpty()) return;
+        List<String> got = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new FileReader(lastFiles()))) { String l; while ((l = r.readLine()) != null) { l = l.trim(); if (!l.isEmpty() && new File(l).canRead()) got.add(l); } } catch (IOException e) { return; }
+        if (got.isEmpty()) return;
+        games.addAll(got); remembered = true;
+    }
+    // shaders the game saved on an earlier run (nvn_capture/<key>.code) and no setup has translated yet (captures_done lists those already done)
+    private List<String> pendingCaptures() { return pendingCaptures(gameDir()); }
+    static List<String> pendingCaptures(File gameDir) {   // GameActivity asks too
+        String[] all = new File(gameDir, "nvn_capture").list((d, n) -> n.endsWith(".code")); List<String> out = new ArrayList<>(); if (all == null) return out;
+        Set<String> done = new HashSet<>();
+        try (BufferedReader r = new BufferedReader(new FileReader(new File(gameDir, "captures_done")))) { String l; while ((l = r.readLine()) != null) done.add(l.trim()); } catch (IOException e) { }
+        for (String n : all) if (!done.contains(n)) out.add(n);
+        return out;
+    }
+    // a setup step's name (setup_game.py STEP lines) in the player's language: a number in it ("translate 2 shaders") is the %s of one translation
+    private String step(String s) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(s); return m.find() ? T.t(this, s.replaceFirst("\\d+", "%s"), m.group()) : T.t(this, s); }
+    // work before the game starts: shaders captured last time, or mods switched on or changed since their shaders were last read (GameActivity asks too)
+    static boolean pendingWork(Context c, File gameDir) { return !pendingCaptures(gameDir).isEmpty() || modPluginsPending(gameDir) || modShaderState(c, gameDir) != null || texPrefillPending(gameDir); }
+    // the textures for a GPU without BC not converted yet (startTexPrefill): a game set up before this step came in gets it at its next start, as a new one does in setup
+    static boolean texPrefillPending(File gameDir) {
+        if (!new File(gameDir, "ready").exists()) return false;
+        String soc = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MANUFACTURER : "";
+        boolean noBcTest = "1".equals(envOf(gameDir, "DM_VK_NO_BC")) || !envOf(gameDir, "DM_NR_NO_BC").isEmpty();   // (testing the path of GPUs without BC on a Snapdragon)
+        if ("QTI".equalsIgnoreCase(soc) && !noBcTest) {   // (a Snapdragon samples BC itself: a pack left from a test or another phone's folder is never read, its room given back)
+            File c = new File(gameDir, "texcache"); new File(c, "prefill.pak").delete(); new File(c, "prefill.done").delete(); return false; }
+        if ("0".equals(envOf(gameDir, "DM_TEX_PREFILL"))) return false;
+        String was = "";
+        try (BufferedReader r = new BufferedReader(new FileReader(new File(new File(gameDir, "texcache"), "prefill.done")))) { String l = r.readLine(); if (l != null) was = l.split(" ")[0]; } catch (IOException e) { }
+        return !was.equals(TEX_PREFILL_VERSION);
+    }
+    static final String TEX_PREFILL_VERSION = "4";   // (setup_game.py TEX_PREFILL_VERSION: a new one converts again at the next start)
+    static String envOf(File gameDir, String key) {
+        try (BufferedReader r = new BufferedReader(new FileReader(new File(gameDir, "env.txt")))) { String l; while ((l = r.readLine()) != null) if (l.startsWith(key + "=")) return l.substring(key.length() + 1); } catch (IOException e) { }
+        return "";
+    }
+    // the RomFS folders of the mods that are on (as android_main.c mods_romfs picks them) and a fingerprint of their files; null when nothing changed since the
+    // last read (mod_shaders_done holds the fingerprint then) or no mod has RomFS files
+    //   An HD texture pack the engine leaves out (HD textures off, or Auto off on this phone: android_main.c mod_root) is left out here too: Scarlet / Violet / Z-A's
+    //   Trinity index (setup_game.py trinity_index) made with it pointed the pack's textures at loose files the game then did not have
+    static String[] modShaderState(Context c, File gameDir) {
+        File mods = new File(gameDir, "mods"); List<String> roots = new ArrayList<>(); File top = new File(mods, "romfs"); if (top.isDirectory()) roots.add(top.getPath());
+        Boolean hd = null;
+        String[] names = mods.list(); if (names != null) { Arrays.sort(names);
+            for (String n : names) { File r = new File(new File(mods, n), "romfs"); if (n.startsWith(".") || n.startsWith("-") || n.equals("romfs") || !r.isDirectory()) continue;
+                if (GameSettings.texturePack(r)) { if (hd == null) { String e = envOf(gameDir, "DM_HD_TEXTURES"); if (e.isEmpty()) e = GameSettings.profile(c)[9]; hd = !e.equals("off"); } if (!hd) continue; }
+                roots.add(r.getPath()); } }
+        long[] fp = { 1469598103934665603L };
+        for (String r : roots) fingerprint(new File(r), r.length(), fp);
+        String sig = roots.isEmpty() ? "" : Long.toHexString(fp[0]) + " " + String.join(":", roots), done = "";
+        try (BufferedReader rd = new BufferedReader(new FileReader(new File(gameDir, "mod_shaders_done")))) { String l = rd.readLine(); if (l != null) done = l.trim(); } catch (IOException e) { }
+        // (no mods left but a Trinity index from earlier: a run with no roots deletes it, setup_game.py trinity_index)
+        if (roots.isEmpty()) return new File(mods, ".trinity_index").exists() ? new String[] { "", "" } : null;
+        return sig.equals(done) ? null : new String[] { String.join(":", roots), sig };
+    }
+    private static void fingerprint(File d, int cut, long[] fp) {   // every file's path, size and time
+        File[] fs = d.listFiles(); if (fs == null) return; Arrays.sort(fs);
+        for (File f : fs) { if (f.isDirectory()) { fingerprint(f, cut, fp); continue; }
+            String s = f.getPath().substring(cut) + "|" + f.length() + "|" + f.lastModified(); for (int i = 0; i < s.length(); i++) fp[0] = (fp[0] ^ s.charAt(i)) * 1099511628211L; }
+    }
+    // Mods' code plugins (exefs/subsdkN, exlaunch: Compass for Scarlet / Violet) not yet rewritten for this phone, or changed since (<mod>/exefs/.dm/subsdkN.src holds
+    //   "size time" of the file it was made from: android_main.c mods_plugins loads only those that match); env.txt DM_MOD_PLUGINS=0 leaves them out
+    static boolean modPluginsPending(File gameDir) {
+        if (envOf(gameDir, "DM_MOD_PLUGINS").equals("0")) return false;
+        File mods = new File(gameDir, "mods"); String[] names = mods.list(); if (names == null) return false;
+        for (String n : names) { if (n.startsWith(".") || n.startsWith("-") || n.equals("romfs")) continue; File ex = new File(new File(mods, n), "exefs");
+            for (int k = 0; k <= 9; k++) { File src = new File(ex, "subsdk" + k); if (!src.isFile()) continue;
+                String have = ""; try (BufferedReader r = new BufferedReader(new FileReader(new File(new File(ex, ".dm"), "subsdk" + k + ".src")))) { String l = r.readLine(); if (l != null) have = l.trim(); } catch (IOException e) { }
+                if (!have.equals(src.length() + " " + src.lastModified()) || !new File(new File(ex, ".dm"), "subsdk" + k + ".patched.bin").isFile()) return true; } }
+        return false;
+    }
+    private void startModPlugins() {
+        if (!modPluginsPending(gameDir())) { startModShaders(); return; }
+        bar.setMax(100); bar.setProgress(0); status.setText(T.t(this, "Preparing your mods' code for this phone..."));
+        runSetup(new ArrayList<>(Arrays.asList("--mod-plugins", new File(gameDir(), "mods").getPath())), err -> {
+            if (err != null) Toast.makeText(this, T.t(this, "Could not prepare a mod's code (%s); that mod's code stays off.", err), Toast.LENGTH_LONG).show();
+            startModShaders();
+        });
+    }
+    private void startModShaders() {
+        String[] st = modShaderState(this, gameDir()); if (st == null) { startFlatNormals(); return; }
+        bar.setMax(300); bar.setProgress(0); status.setText(T.t(this, "Reading the shaders of your mods..."));
+        runSetup(new ArrayList<>(Arrays.asList("--mod-shaders", st[0])), err -> {
+            try (FileWriter w = new FileWriter(new File(gameDir(), "mod_shaders_done"))) { w.write(st[1] + "\n"); } catch (IOException e) { }   // (also after a failure: not tried again each start)
+            if (err != null) Toast.makeText(this, T.t(this, "Could not add your mods' shaders (%s); the game still plays, some mod effects may not show.", err), Toast.LENGTH_LONG).show();
+            startFlatNormals();
+        });
+    }
+    // Legends: Arceus "No reflections" (on unless the player turned it off: GameSettings.flatNormals): the flat normal maps made once from the player's own packs
+    // (setup_game.py --flat-normals, about a minute), for a game set up before they existed; a new setup makes them itself. A failure is said and the game plays as drawn
+    private void startFlatNormals() {
+        if (!GameSettings.flatNormals(this) || new File(new File(gameDir(), "flat_normals"), "done").exists()) { startTexPrefill(); return; }
+        bar.setMax(100); bar.setProgress(0); status.setText(T.t(this, "Preparing the ground's lighting (No reflections)..."));
+        runSetup(new ArrayList<>(Arrays.asList("--flat-normals")), err -> {
+            if (err != null) Toast.makeText(this, T.t(this, "Could not prepare No reflections (%s); the game plays as it draws itself.", err), Toast.LENGTH_LONG).show();
+            startTexPrefill();
+        });
+    }
+    // The textures converted once for a GPU without BC (setup_game.py --tex-prefill, gfx/tex/tex_prefill.c: a few minutes), for a game set up before this existed; a
+    // new setup does it itself. Not on Snapdragon (Adreno samples BC itself: the tool would only say so), not with DM_TEX_PREFILL=0, not again once tried
+    // (texcache/prefill.done, unless its version is older). A failure leaves the textures to be converted as they load, as before
+    private void startTexPrefill() {
+        if (!texPrefillPending(gameDir())) { startGame(); return; }
+        bar.setMax(100); bar.setProgress(0); status.setText(T.t(this, "Converting the textures for this phone's graphics chip (once, a few minutes)..."));
+        runSetup(new ArrayList<>(Arrays.asList("--tex-prefill")), err -> {
+            if (err != null) Toast.makeText(this, T.t(this, "Could not convert the textures ahead (%s); the game converts them as they load.", err), Toast.LENGTH_LONG).show();
+            startGame();
+        });
+    }
+    private void startCaptures() {
+        List<String> todo = pendingCaptures(); if (todo.isEmpty()) { startModPlugins(); return; }
+        bar.setMax(300); bar.setProgress(0); status.setText(T.t(this, "Adding %d shader(s) the game made last time...", todo.size()));
+        runSetup(new ArrayList<>(Arrays.asList("--captures", new File(gameDir(), "nvn_capture").getPath())), err -> {
+            if (err != null) { status.setText(T.t(this, "Could not add the new shaders (%s); the game still plays without them.", err)); return; }
+            try (FileWriter w = new FileWriter(new File(gameDir(), "captures_done"), true)) { for (String n : todo) w.write(n + "\n"); } catch (IOException e) { }
+            startModPlugins();
+        });
+    }
+    // setup_game.py with the given arguments (plus the folders every run needs): progress from its "STEP n/total what" lines (100 bar units a step) and, inside a step,
+    // its "PROGRESS done/total" lines (the shader translation, hours on a phone); done(null) or done(the reason it failed) on the UI thread.
+    // The screen stays on meanwhile: once it goes dark Android slows or stops the work
+    // What the setup is doing, with the time it has been running under it (a ticker, every second): an hour-long step whose number stays at 99% (the last shaders,
+    //   then the writing of the results, #56) still shows that it is alive
+    private String runText = ""; private long runStart; private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    // A shaders-only update shows what it is above its step lines: players read the bare "Step 4 of 6" as a full setup again (#276 #278 #279)
+    private boolean shadersOnlyRun;
+    private void show(String s) { runText = shadersOnlyRun ? T.t(this, "Updating the shaders for this app version: your files aren't needed and your save is kept.") + "\n" + s : s; tick(); }
+    private void tick() {
+        if (!running) { status.setText(runText); return; }
+        long t = (android.os.SystemClock.elapsedRealtime() - runStart) / 1000;
+        String el = t >= 3600 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String.format(java.util.Locale.ROOT, "%d:%02d", t / 60, t % 60);
+        status.setText(runText + "\n" + T.t(this, "Running for %s", el));
+    }
+    private final Runnable tickRun = new Runnable() { public void run() { if (!running) return; tick(); ticker.postDelayed(this, 1000); } };
+    private void runSetup(List<String> args, Consumer<String> done) {
+        running = true; refresh(); GameHold.hold(this, "setup", true);   // (a foreground service while it runs: it keeps going with another app in front)
+        runStart = android.os.SystemClock.elapsedRealtime(); runText = String.valueOf(status.getText()); ticker.removeCallbacks(tickRun); ticker.post(tickRun);
+        status.post(() -> status.requestRectangleOnScreen(new android.graphics.Rect(0, 0, status.getWidth(), status.getHeight()), true));   // (the progress in view: a step before the game opened this page at its top, at "none chosen")
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        new Thread(() -> {
+            String err = null; int[] stepNo = {1}, stepOf = {6}; String[] stepName = {""}; Process p = null;
+            try {
+                File py = unpackPython(), dm = unpackScripts(), bin = binDir();
+                File work = new File(gameDir(), "setup_work"); work.mkdirs();
+                List<String> cmd = new ArrayList<>();
+                String lib = getApplicationInfo().nativeLibraryDir;
+                cmd.add(lib + "/libpython_exe.so"); cmd.add(new File(dm, "android/tools/setup_game.py").getPath());
+                cmd.addAll(args);
+                cmd.add("--out"); cmd.add(gameDir().getPath()); cmd.add("--work"); cmd.add(work.getPath()); cmd.add("--bin"); cmd.add(bin.getPath());
+                cmd.add("--scratch"); cmd.add(scratchDir(this, gameDir()).getPath());
+                File ext = new File(dm, "android/app/assets/nintendo_ext.ttf"); if (ext.exists() && !args.contains("--captures")) { cmd.add("--ext-font"); cmd.add(ext.getPath()); }
+                if (!args.contains("--captures")) {   // the dump says which game it is: setup puts it in that game's place (GAME line below), one of each game
+                    StringBuilder ids = new StringBuilder(); for (String[] g : GameSettings.games(this)) ids.append(ids.length() > 0 ? "," : "").append(g[0]);
+                    cmd.add("--games"); cmd.add(ids.toString()); cmd.add("--root"); cmd.add(GameSettings.root(this).getPath()); }
+                ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true); toolEnv(this, pb, py, dm, bin, workers());
+                p = pb.start();
+                BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream())); String ln;
+                while ((ln = r.readLine()) != null) { final String l = ln; try {
+                    if (l.startsWith("STEP ")) { String[] f = l.split(" ", 3); String[] nn = f[1].split("/"); int n = Integer.parseInt(nn[0]), of = Integer.parseInt(nn[1]); stepNo[0] = n; stepName[0] = f[2]; stepOf[0] = of;
+                        runOnUiThread(() -> { bar.setProgress((n - 1) * 100); show(T.t(this, "Step %s of %s: %s", n, of, step(f[2])) + "..."); }); }
+                    else if (l.startsWith("PROGRESS ")) {
+                        String[] f = l.substring(9).trim().split("/"); long a = Long.parseLong(f[0]), b = Math.max(1, Long.parseLong(f[1])); int pct = (int) Math.min(100, a * 100 / b), n = stepNo[0]; String s = stepName[0];
+                        int of = stepOf[0];
+                        runOnUiThread(() -> { bar.setProgress((n - 1) * 100 + pct); show(T.t(this, "Step %s of %s: %s", n, of, step(s)) + "... " + pct + "%\n"
+                            + (pct >= 99 ? T.t(this, "Almost done with this step: its last part shows no progress and can take several minutes.") : T.t(this, "This takes a long time on a phone: keep this screen open, ideally plugged in."))); }); }
+                    else if (l.startsWith("GAME ")) { String id = l.substring(5).trim(); GameSettings.choose(this, id);
+                        runOnUiThread(() -> show(T.t(this, "Your files are %s: setting it up...", GameSettings.game(this)[1]))); }
+                    else if (l.startsWith("OFFER allow-damaged")) offerAnyway = true;
+                    else if (l.startsWith("FAILED")) err = l.substring(6).trim(); } catch (RuntimeException e) { } }
+                if (p.waitFor() != 0 && err == null) err = "setup stopped (" + p.exitValue() + ")";
+            } catch (Exception e) { err = e.toString(); if (p != null) p.destroy(); }
+            final String e2 = err;
+            runOnUiThread(() -> { GameHold.hold(this, "setup", false); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); running = false; ticker.removeCallbacks(tickRun); done.accept(e2); refresh(); });
+        }).start();
+    }
+    // Setup's parallel workers (the shader scan and translation): one per core, but at most one per 1.5 GB of the phone's memory and 4 on phones whose profile is a
+    // lighter one (handheld mode), whose memory the low-memory killer guards closely (a scan worker was killed at 8, #43)
+    // Setup workers: one a core (at most 8); how many run at once is decided while they run, by the memory the phone has free then (dmsh_gate.c, shader_split.py
+    // mem_wait): the first always runs, each other one only with DM_GATE_FLOOR_MB + DM_GATE_MB free. A phone with 4 GB gets through with one or two, a 16 GB one runs all.
+    // and never more than one per 1.5 GB of the phone's memory, 4 on the lighter profiles (below)
+    // The memory gate alone let all 8 start on a 4 GB phone: the memory it reads as available (MemAvailable) counts the page cache, which the 12 GB of game files
+    //   setup has just unpacked fill, so every worker found "room" that was not there and the low-memory killer ended the setup mid-scan (#215, Redmi Note 9,
+    //   3.8 GB). The cap by total memory applies with the gate too, as before it: 2 workers there, the gate deciding within that
+    private int setupWorkers() {
+        int j = Math.min(8, Runtime.getRuntime().availableProcessors());
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+        j = Math.min(j, (int) (mi.totalMem / (1536L << 20))); String[] p = GameSettings.profile(this); if (p != null && p[2].equals("low")) j = Math.min(j, 4);
+        if ("1".equals(envGet("DM_SETUP_COOL"))) j = j / 2;   // "Keep the phone cooler": half the workers, a slower setup that heats the phone less (#262)
+        return Math.max(1, j);
+    }
+    // memory kept free for the phone itself: Android's own low-memory line (MemoryInfo.threshold) with room above it, at least 300 MB
+    static long gateFloorMb(Context c) {
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); ((ActivityManager) c.getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+        return Math.max(300, (mi.threshold >> 20) + 200);
+    }
+    // the environment setup_game.py runs in: Python, the scripts, the tools (bin first: the .NET unpacker dlopens libssl.so.3 / libcrypto.so.3, which binDir() links to
+    // the OpenSSL 3 that ships with CPython for Android), the workers and the memory gate (dmsh_gate.c)
+    static void toolEnv(Context c, ProcessBuilder pb, File py, File dm, File bin, int workers) {
+        String lib = c.getApplicationInfo().nativeLibraryDir; java.util.Map<String, String> e = pb.environment();
+        e.put("PYTHONHOME", py.getPath()); e.put("DM_GAME", GameSettings.game(c)[0]); e.put("PYTHONPATH", new File(dm, "android/pyshim").getPath());
+        e.put("LD_LIBRARY_PATH", bin.getPath() + ":" + lib); e.put("LIBCAPSTONE_PATH", lib); e.put("NX_NATIVE_LIB_DIR", lib);
+        e.put("DOTNET_OPENSSL_VERSION_OVERRIDE", "3"); e.put("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1");
+        e.put("TMPDIR", c.getCacheDir().getPath()); e.put("J", String.valueOf(workers));
+        e.put("DM_GATE_MB", "600"); e.put("DM_GATE_FLOOR_MB", String.valueOf(gateFloorMb(c)));
+    }
+    // setup_game.py off this screen (GameActivity's live shaders), with the tools as the last setup here left them; null when there are none yet
+    static Process startTool(Context c, List<String> args, int workers) throws IOException {
+        File files = c.getFilesDir(), py = new File(files, "python"), dm = new File(files, "dm"), bin = new File(files, "bin"), game = GameSettings.dir(c), work = new File(game, "setup_work");
+        File script = new File(dm, "android/tools/setup_game.py"); if (!script.isFile() || !new File(bin, "dmsh_xlate").exists()) return null;
+        work.mkdirs();
+        List<String> cmd = new ArrayList<>(Arrays.asList(c.getApplicationInfo().nativeLibraryDir + "/libpython_exe.so", script.getPath())); cmd.addAll(args);
+        cmd.addAll(Arrays.asList("--out", game.getPath(), "--work", work.getPath(), "--bin", bin.getPath(), "--scratch", scratchDir(c, game).getPath()));
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true); toolEnv(c, pb, py, dm, bin, workers);
+        return pb.start();
+    }
+    private File iconFile() { return new File(gameDir(), "icon.jpg"); }
+    // the game's icon from the player's dump: this screen and the recent-apps card
+    @SuppressWarnings("deprecation")
+    private Bitmap gameIcon() {
+        Bitmap b = iconFile().exists() ? BitmapFactory.decodeFile(iconFile().getPath()) : null; if (b == null) return null;
+        setTaskDescription(new ActivityManager.TaskDescription(gameName(), b));
+        if (logo != null) { logo.setImageBitmap(b); logo.setVisibility(android.view.View.VISIBLE); }
+        return b;
+    }
+    // once set up the app is the game: it starts straight into it. A long press on its icon offers "Set up again" (another dump, an update, the layout of the setup)
+    private void setupShortcut() {
+        ShortcutManager sm = getSystemService(ShortcutManager.class); if (sm == null) return;
+        Intent again = new Intent(this, SetupActivity.class).setAction(Intent.ACTION_MAIN).putExtra("setup", true);
+        ShortcutInfo si = new ShortcutInfo.Builder(this, "setup").setShortLabel("Settings").setLongLabel("Settings and setup")
+            .setIcon(Icon.createWithResource(this, android.R.drawable.ic_menu_manage)).setIntent(again).build();
+        try { List<ShortcutInfo> all = new ArrayList<>(); all.add(si); for (ShortcutInfo d : sm.getDynamicShortcuts()) if (!d.getId().equals("setup")) all.add(d); sm.setDynamicShortcuts(all); } catch (Exception e) { }
+    }
+    // a home screen shortcut with the game's icon (the launcher asks the player to confirm), also offered on a long press of the app's icon
+    private void pinShortcut() {
+        Bitmap b = gameIcon(); ShortcutManager sm = getSystemService(ShortcutManager.class); if (b == null || sm == null) return;
+        // one shortcut per game, naming it (the first game keeps the id "game" its players' shortcut already has)
+        String sid = game()[0].equalsIgnoreCase(GameSettings.games(this).get(0)[0]) ? "game" : "game_" + game()[0];
+        Intent go = new Intent(this, SetupActivity.class).setAction(Intent.ACTION_MAIN).putExtra("game", game()[0]);
+        ShortcutInfo si = new ShortcutInfo.Builder(this, sid).setShortLabel(gameName()).setLongLabel("Play " + gameName()).setIcon(Icon.createWithBitmap(b)).setIntent(go).build();
+        try { sm.addDynamicShortcuts(Arrays.asList(si)); } catch (Exception e) { }
+        for (ShortcutInfo p : sm.getPinnedShortcuts()) if (p.getId().equals(sid)) { sm.updateShortcuts(Arrays.asList(si)); status.setText(T.t(this, "The %s shortcut is on the home screen.", gameName())); return; }
+        if (sm.isRequestPinShortcutSupported()) sm.requestPinShortcut(si, null); else status.setText(T.t(this, "This launcher cannot add shortcuts: long-press the app's icon for %s.", gameName()));
+    }
+    // the executables the setup runs, under the names the scripts call them by (links into the app's native library folder, where Android allows execution);
+    // also OpenSSL 3 under the names the .NET unpacker dlopens (libssl.so.3 / libcrypto.so.3), so it does not pick up the system's BoringSSL
+    private File binDir() throws IOException {
+        File d = new File(getFilesDir(), "bin"); d.mkdirs(); String lib = getApplicationInfo().nativeLibraryDir;
+        String[][] links = { { "nx_extract", "libnx_extract.so" }, { "dmsh_xlate", "libdmsh_xlate.so" }, { "spirv-cross", "libspirv_cross.so" }, { "dmsh_gate", "libdmsh_gate.so" }, { "dmoodle", "libdmoodle.so" }, { "tex_prefill", "libtex_prefill.so" },
+                             { "libssl.so.3", "libssl_python.so" }, { "libcrypto.so.3", "libcrypto_python.so" } };
+        for (String[] l : links) { File f = new File(d, l[0]); f.delete(); if (!new File(lib, l[1]).exists() && (l[0].equals("dmsh_gate") || l[0].equals("dmoodle") || l[0].equals("tex_prefill"))) continue; try { android.system.Os.symlink(lib + "/" + l[1], f.getPath()); } catch (Exception e) { throw new IOException("link " + l[0] + ": " + e); } }
+        // a second shader translation chain's translator (build_apk.py: a Switch 2 program's generation), libdmsh_xlate_<generation>.so -> dmsh_xlate_<generation>
+        String[] own = new File(lib).list();
+        if (own != null) for (String n : own) if (n.startsWith("libdmsh_xlate_") && n.endsWith(".so")) {
+            File f = new File(d, n.substring(3, n.length() - 3)); f.delete(); try { android.system.Os.symlink(lib + "/" + n, f.getPath()); } catch (Exception e) { } }
+        return d;
+    }
+    private File unpackPython() throws IOException { return unpack("python.zip", new File(getFilesDir(), "python")); }
+    private File unpackScripts() throws IOException { return unpack("dm.zip", new File(getFilesDir(), "dm")); }
+    // an asset zip unpacked once per app version (a stamp file records the version)
+    private File unpack(String asset, File to) throws IOException {
+        long ver; try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Exception e) { ver = 0; }
+        File stamp = new File(to, ".unpacked"); try (BufferedReader r = new BufferedReader(new FileReader(stamp))) { if (Long.parseLong(r.readLine().trim()) == ver) return to; } catch (Exception e) { }
+        to.mkdirs();
+        try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(getAssets().open(asset)))) { ZipEntry e;
+            while ((e = z.getNextEntry()) != null) { File f = new File(to, e.getName()); if (!f.getCanonicalPath().startsWith(to.getCanonicalPath())) continue;
+                if (e.isDirectory()) { f.mkdirs(); continue; } f.getParentFile().mkdirs(); try (OutputStream o = new FileOutputStream(f)) { copy(z, o); } } }
+        try (FileWriter w = new FileWriter(stamp)) { w.write(ver + "\n"); }
+        return to;
+    }
+    // (the driver check first, once per driver: DriverCheck.java)
+    private void startGame() { DriverCheck.thenRun(this, () -> { GameActivity.viaSetup = true; startActivity(new Intent(this, GameActivity.class)); finish(); }); }
+}
