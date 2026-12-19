@@ -857,6 +857,8 @@ static int intbits_on(void) { static int v = -1; if (v < 0) { const char *e = ge
 //   each one out per vertex). The picture cannot change: what is dropped is never read
 static int vdrop_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_NR_VDROP"); v = !(e && *e == '0'); } return v; }
 static _Atomic unsigned g_vdrop_n, g_vdrop_slots;
+static _Atomic unsigned g_vdrop_nofs;   // (Scarlet Native X6 Pro: depth-only pipelines made with the position alone, below)
+static int vdrop_nofs_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_NR_VDROP_NOFS"); v = !(e && *e == '0'); } return v; }
 // the vertex module variant a pipeline gets: integer reads (um / sm) and dropped outputs (drop), made once per combination, kept per shader (16 at most:
 //   past that a drop-only variant is not made, the shader's own module serves; an integer-read one is made and not kept, as before)
 static VkShaderModule vraw_module(nr_shader *vs, int gl, uint32_t um, uint32_t sm, uint64_t drop, int lay) {   // (under g_vrmu: pipelines are made on several threads)
@@ -955,6 +957,12 @@ static VkPipeline pso_make(const nr_pkey *k) {
         int lay = i == 0 && k->pad_[1] && !lgrp && !pr->sh[2] && !pr->sh[3] && !pr->sh[4];   // (DM_GR_LAYERED: the draw's layer from the specialization constant)
         if (i == 0) { uint64_t vdrop = 0;   // (outputs the fragment stage never reads; a program with tessellation / geometry stages keeps them all)
             if (vdrop_on() && pr->sh[1] && !k->discard && !pr->sh[2] && !pr->sh[3] && !pr->sh[4]) vdrop = s->out_mask & ~pr->sh[1]->in_mask;
+            // Scarlet Native X6 Pro: a pipeline with no fragment stage (a depth-only pass: Scarlet's depth passes held 1-2 million vertices a frame facing a cliff,
+            //   ~13 ms on the Mali-G615) reads none of its vertex outputs: all of them dropped, only the position (a built-in, never touched) computed. The picture
+            //   cannot change. DM_NR_VDROP_NOFS=0: as before
+            else if (vdrop_on() && vdrop_nofs_on() && !pr->sh[1] && !k->discard && !k->tfcap && !pr->sh[2] && !pr->sh[3] && !pr->sh[4] && s->out_mask) {
+                vdrop = s->out_mask; unsigned n = atomic_fetch_add(&g_vdrop_nofs, 1) + 1;
+                if (n == 1 || n == 16 || n == 256) NLOG("vertex shaders: %u pipelines with no fragment stage (depth only) made with the position alone (DM_NR_VDROP_NOFS=0: every output)", n); }
             if (raw_u | raw_s | vdrop | lay) { VkShaderModule rm = vraw_module(s, glv, raw_u, raw_s, vdrop, lay); if (rm) m = rm; else if (lay) return VK_NULL_HANDLE; } }   // (its integer-read / fewer-outputs / layer variant)
         if (i == 0 && k->pad_[1] && !lgrp && !lay) { NRED_ONCE(219, "DM_GR_LAYERED: a layered draw with geometry / tessellation stages: not drawn"); return VK_NULL_HANDLE; }
         st[nst++] = (VkPipelineShaderStageCreateInfo){ .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = s->vkstage, .module = m, .pName = "main", .pSpecializationInfo = lay ? &lsi : i == 1 && af ? &asi : lgrp && i != 1 ? &lbsi : NULL }; }

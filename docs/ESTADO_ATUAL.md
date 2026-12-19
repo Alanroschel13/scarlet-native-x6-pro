@@ -75,6 +75,16 @@
   - O passe 14 tem 488 draws na praia (1,1 ms) e 443 no penhasco (7,3 ms). **O custo não segue o número de draws**: segue o que está perto da câmera (triângulos do LOD alto, ou fragmentos com discard ou escrita de profundidade).
 - **build-9:** o relatório de passes mostra os vértices de cada passe (milhares, média por submissão; desenhos indiretos marcados à parte). Serve para separar geometria de pixels nos passes de profundidade.
 
+- **Relatório do build-9 (praia contra penhasco), resultado claro: é GEOMETRIA.**
+  - Praia: 22,8 ms nos passes. Penhasco: 37,7 ms.
+  - Passe 14 (1920x1080 só profundidade): na praia 187 mil vértices e 1,26 ms; no penhasco **962 mil vértices e 7,21 ms**.
+  - Passes 13+14+15: 426 mil contra 1,8 milhão de vértices, 3,1 contra 13 ms (~7 ms por milhão de vértices, sem contar os desenhos indiretos).
+  - De perto, o jogo usa o LOD alto do penhasco. O Mali paga pelos vértices e pelo tiler, não pelos pixels: por isso precisão, texturas e sombras não mudaram nada.
+- **build-10:** pipelines sem fragment shader (passes só de profundidade) usam uma variante do shader de vértice que calcula só a posição (`nr_shader.c`, DM_NR_VDROP_NOFS, ligado por padrão; o menu Avançado → "Passes de profundidade" volta para "Como antes").
+  - A imagem não pode mudar: nada lê essas saídas. O log mostra quantos pipelines foram feitos assim.
+  - Se os passes de profundidade não tiverem fragment shader, o ganho aparece no passe 14 do penhasco. Se tiverem (alpha test), a contagem fica em 0 e é preciso outro caminho.
+  - Não há opção de LOD do Paldea no motor (só DM_PAL_CASCADES e DM_PAL_DYNRES_*). Cortar LOD exigiria engenharia reversa do jogo.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
