@@ -64,6 +64,11 @@
 - **Render passes no build-7 (DM_NR_RENDERPASS=1):** GPU igual, 24–31 ms nos passes e quadro de 42–49 ms (no fim, 26 ms e 42–45 ms, provavelmente por outro ponto da câmera). Sem ganho: o modo de passes volta para Auto.
   - Já foram descartados: texturas (A), precisão Misto (B), 16 bits e render passes. Falta testar o corte de geometria (preset Desempenho).
 
+- **Preset Desempenho no build-7 (gráficos low, 1 cascata de sombra):** sem ganho, 25–33 ms nos passes e quadro de 45–54 ms (o fim, mais pesado, parece outro ponto).
+  - Em **todos** os relatórios, fora de casa, a resolução dinâmica do próprio jogo (`hle_resscale.c`, "paldea dynres") fica no degrau 4 de 4, o mais baixo. A resolução já está no mínimo do jogo. A "GPU ratio" que o jogo lê é sempre 0.000.
+  - Nenhum corte mexe nos ~29 ms (texturas, precisão, 16 bits, render passes, sombras, gráficos low). **Suspeita nova: a GPU presa num clock baixo** (HyperOS / GED). O próximo build registra o clock.
+- **build-8:** a linha `[x6] clock da GPU:` sai junto com o diagnóstico, com os arquivos de clock e uso da GPU da MediaTek que o app consiga ler (GED, devfreq, gpufreqv2). Mostra "?" se nenhum for legível.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

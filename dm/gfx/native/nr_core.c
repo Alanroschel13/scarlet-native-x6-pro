@@ -857,6 +857,19 @@ static void pass_shape(const nr_sub *s, const uint64_t *t, int n) {
 //   little cores, gr (CPU) against the GPU, and whether the GPU's time is between the passes (Sword's case: barriers, one-draw passes) or inside them (the cost of
 //   each pixel: shader precision, textures). With the settings that change it, so each report says what was on
 extern int g_x6_little __attribute__((weak)), g_x6_cores __attribute__((weak)); extern double g_x6_gr_ms __attribute__((weak));
+// (the GPU's clock as the phone shows it, raw: MediaTek's GED and devfreq files, whichever an app may read; "?" when none. A GPU held at a low clock would explain
+//   passes that no cut makes faster)
+static void x6_gpu_clock(char *out, size_t n) {
+    static const char *const P[] = { "/sys/kernel/ged/hal/current_freqency", "/sys/kernel/ged/hal/gpu_utilization", "/sys/class/devfreq/13000000.mali/cur_freq",
+                                     "/sys/class/devfreq/13000000.mali/max_freq", "/proc/gpufreqv2/gpufreq_status", "/sys/kernel/gpu/gpu_clock" };
+    size_t a = 0; out[0] = 0;
+    for (size_t i = 0; i < sizeof P / sizeof *P && a + 8 < n; i++) { FILE *f = fopen(P[i], "r"); if (!f) continue;
+        char b[64] = { 0 }; size_t r = fread(b, 1, sizeof b - 1, f); fclose(f); b[r] = 0;
+        for (char *c = b; *c; c++) if (*c == '\n' || *c == '\t') *c = ' ';
+        const char *nm = strrchr(P[i], '/') + 1;
+        a += (size_t)snprintf(out + a, n - a, "%s%s=%.40s", a ? ", " : "", nm, b); if (a >= n) { a = n - 1; break; } }
+    if (!out[0]) snprintf(out, n, "? (nenhum arquivo legivel)");
+}
 static void x6_diag(double in, double gap, int passes) {
     int lit = &g_x6_little ? g_x6_little : -1, nc = &g_x6_cores ? g_x6_cores : 0; double gr = &g_x6_gr_ms ? g_x6_gr_ms : 0, gpu = in + gap;
     const char *v;
@@ -868,6 +881,7 @@ static void x6_diag(double in, double gap, int passes) {
     const char *bc = getenv("DM_VK_BC_TRANSCODE"), *fs = getenv("DM_NR_FS_RELAXED"), *nb = getenv("DM_NR_NARROW_BARRIER"), *ly = getenv("DM_GR_LAYERED");
     if (getenv("DM_NR_FS_RELAXED_AUTO")) fs = "auto (32 bits no driver da Arm)";   // (the tier's level, left out on Arm's driver: nr_shader.c; build-7 showed "2")
     if (getenv("DM_X6_BC_AUTO") && bc && !strcmp(bc, "off")) bc = "off (auto)";
+    { char clk[256]; x6_gpu_clock(clk, sizeof clk); NLOG("[x6] clock da GPU: %s", clk); }
     NLOG("[x6] diagnostico: %s | cpu %s (%d nucleos), gr %.1f ms, GPU %.1f ms = %.1f nos %d passes + %.1f entre (%.0f%%) | texturas %s, precisao %s, barreiras %s, camadas %s",
          v, lit < 0 ? "?" : lit ? "FRACOS" : "fortes", nc, gr, gpu, in, passes, gap, gpu > 0 ? 100 * gap / gpu : 0.0,
          bc && *bc ? bc : "auto", fs && *fs ? fs : "auto", nb && *nb ? nb : "auto", ly && *ly ? ly : "auto");
