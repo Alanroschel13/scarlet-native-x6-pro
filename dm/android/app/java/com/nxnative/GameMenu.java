@@ -1334,6 +1334,8 @@ public final class GameMenu {
                 { "1", "Juntos", "Juntos: as 6 faces de cada nível num passe só. Mais fps fora de casa" } });
             choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: ligado no Dimensity 8300 / 8350 nesta fase de testes do Scarlet" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
+            choice(a, "DM_PAL_DUMPMAIN", "Exportar código do jogo", new String[][] { { "", "Off", "Off: nada é salvo" },
+                { "1", "On", "On: na próxima vez que o jogo abrir, uma cópia compactada do código do jogo vai para Download/ScarletNativeX6Pro-main-421c5411.bin.gz (dezenas de MB), para a análise do LOD. Depois de mandar o arquivo, volte para Off" } });
             choice(a, "DM_NR_VDROP_NOFS", "Passes de profundidade", new String[][] { { "", "Só posição", "Só posição: nos passes que só desenham profundidade, o shader de vértice calcula só a posição (a imagem não muda). Ajuda de frente para penhascos e morros" },
                 { "0", "Como antes", "Como antes: o shader de vértice calcula todas as saídas, mesmo as que ninguém lê (use se aparecer algum defeito)" } });
             choice(a, "DM_NR_RENDERPASS", "Modo de passes", new String[][] { { "", "Auto", "Auto: dynamic rendering (o padrão fora da Adreno)" },

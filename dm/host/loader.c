@@ -859,6 +859,24 @@ static void pal_lodscan(module_t *m) {
             for (int x = 0; x < 32; x++) q += (size_t)snprintf(hx + q, sizeof hx - q, "%08x", c[x]);
             LOG("[lodscan]    code +%llx: %s", (unsigned long long)(sx[i][0] - 64), hx); } }
 }
+// Scarlet Native X6 Pro: the game's code and read-only data, as loaded and before any patch, saved once for the LOD analysis off the phone (DM_PAL_DUMPMAIN=1, the
+//   menu's Avançado → Exportar código do jogo; off by default). gzip, to Download/ScarletNativeX6Pro-main-<build>.bin.gz, where the player picks it to send. Not
+//   written again while that file is there. The player's own copy of the game, for this analysis only
+#include <zlib.h>
+static void pal_dumpmain(module_t *m) {
+    const char *e = getenv("DM_PAL_DUMPMAIN"); if (!e || strcmp(e, "1")) return;
+    uint64_t end = m->data_off && m->data_off <= m->size ? m->data_off : m->text_end; if (!end) return;
+    char path[256]; snprintf(path, sizeof path, "/storage/emulated/0/Download/ScarletNativeX6Pro-main-%.8s.bin.gz", m->build_id);
+    struct stat st; if (!stat(path, &st) && st.st_size > 0) { LOG("[lodscan] the game's code was saved before: %s (%lld bytes)", path, (long long)st.st_size); return; }
+    char tmp[272]; snprintf(tmp, sizeof tmp, "%s.part", path);
+    gzFile g = gzopen(tmp, "wb6"); if (!g) { LOG("[RED] [lodscan] the game's code could not be saved to %s (%s)", tmp, strerror(errno)); return; }
+    uint64_t done = 0; int ok = 1;
+    while (done < end && ok) { unsigned n = end - done > (1u << 20) ? 1u << 20 : (unsigned)(end - done); ok = gzwrite(g, m->base + done, n) == (int)n; done += n; }
+    ok = gzclose(g) == Z_OK && ok;
+    if (!ok || rename(tmp, path)) { unlink(tmp); LOG("[RED] [lodscan] the game's code could not be saved to %s", path); return; }
+    if (!stat(path, &st)) LOG("[lodscan] the game's code saved for the LOD analysis: %s (%llu bytes from main+0 to +%#llx: code to +%#llx, read-only data from +%#llx; %lld bytes compressed)",
+                              path, (unsigned long long)end, (unsigned long long)end, (unsigned long long)m->text_end, (unsigned long long)m->ro_off, (long long)st.st_size);
+}
 // Widescreen for Legends: Arceus 1.1.1 (DM_ASPECT=wide, the menu's Picture → Widescreen; off by default): after Fl4sh's Ultrawide mods for 1.1.1, with this screen's own
 //   aspect (DM_WIDE_RATIO, its long side over its short, written by the app) instead of a fixed 21:9. The picture fills the screen (nvn_ovl.h) and the camera sees
 //   as much wider, so nothing is stretched:
@@ -1388,7 +1406,7 @@ static int builtin_patches(module_t *m, uint64_t lim, int64_t p0, int64_t p1, in
             if (!strncasecmp(m->build_id, "e91d29b57c7d7cb6407ff46bdf44957f", 32)) { LOG("%s: Switch 2 program: no built-in Switch 1 patches; the game renderer's game 5 table (build %.32s)", m->name, m->build_id); return n + gr_hooks_game(m, p0, p1, 5); }
             LOG("[RED] %s: the game 5 table is for Scarlet's Switch 2 main e91d29b5 only, not build %.32s: not applied", m->name, m->build_id); }
         LOG("%s: Switch 2 program: no built-in Switch 1 patches, no game renderer hooks (build %.32s)", m->name, m->build_id); return n; } }   // (the program ID: main loads before the sdk, whose spec string dm_sdk_ounce reads)
-    if (pfps_build(m->build_id)) pal_lodscan(m);   // (Scarlet Native X6 Pro: before any patch, the game's own code)
+    if (pfps_build(m->build_id)) { pal_lodscan(m); pal_dumpmain(m); }   // (Scarlet Native X6 Pro: before any patch, the game's own code)
     if (pfps_build(m->build_id)) return n + paldea_fps_patch(m, lim, p0, p1) + pal_lua60(m, p0, p1) + pal_quality(m, p0, p1) + gr_hooks(m, p0, p1);   // (Scarlet / Violet 4.0.0: none of the Sword / Shield patches below are its)
     if (!strncasecmp(m->build_id, "aee8f150dda1b5a838806e1a5ea6827a", 32)) return n + arc_wide(m, lim, p0, p1) + arc_res(m, p0, p1) + arc_wide_render(m, p0, p1) + arc_pool_retry(m, lim, p0, p1) + arc_scale(m, lim, p0, p1) + gr_hooks(m, p0, p1);   // (Legends: Arceus 1.1.1: its 60 is hle_nvn.c arc_step, not the Sword / Shield patch; the game renderer after its patches)
     n += wide_patch(m, lim, p0, p1);

@@ -102,6 +102,10 @@
   - "lodTypeToVariant" (+31abab8), "lodComp" (+110f634): busca por nome e registro de componente.
   - Os nomes de malha do Trinity (trmdl "lods") ficam nos arquivos do jogo, não no código. Janelas de 32 instruções não bastam: o próximo passo útil é ter o main inteiro para análise (exportado pelo app do próprio aparelho do usuário, sem ir para o repositório).
 
+- **build-12: exportação do código do jogo** (`loader.c` pal_dumpmain, DM_PAL_DUMPMAIN=1; menu Avançado → "Exportar código do jogo", desligado por padrão).
+  - Na abertura do jogo, antes de qualquer patch, grava main+0 até data_off (código e dados somente leitura) em gzip em `Download/ScarletNativeX6Pro-main-421c5411.bin.gz`. Só grava se o arquivo ainda não existir.
+  - É a cópia do jogo do próprio usuário, só para a análise do LOD: **nunca entra no repositório**. Na análise, ficar no scratchpad da sessão.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
