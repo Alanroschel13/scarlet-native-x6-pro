@@ -817,6 +817,48 @@ static int pal_quality(module_t *m, int64_t p0, int64_t p1) {
     }
     return n;
 }
+// Scarlet Native X6 Pro: a search for the game's level-of-detail settings, for reverse engineering from the phone's log (DM_PAL_LODSCAN=0: off). Facing a cliff,
+//   Scarlet's depth passes draw 1.8 million vertices (its nearest LOD) and the Mali-G615 spends ~13 ms on them; the game's own LOD distance / bias is the lever, and
+//   this build has no copy of the game's code. Logged once at load: the read-only strings naming a LOD ("LOD", "Lod", "lod" not inside a word), the code that takes
+//   each string's address (ADRP + ADD), and the 32 instruction words around the first such place, for disassembly off the phone. Nothing is changed
+static int lod_word(const char *s, size_t i) {
+    if (!((s[i] == 'L' || s[i] == 'l') && (s[i + 1] == 'O' || s[i + 1] == 'o') && (s[i + 2] == 'D' || s[i + 2] == 'd'))) return 0;
+    if (s[i] == 'l' && s[i + 1] == 'O') return 0;   // (lOD: not a name)
+    if (i && s[i - 1] >= 'a' && s[i - 1] <= 'z') return 0;   // (inside a word: explode, melody)
+    char n = s[i + 3]; if (s[i + 1] == 'o' && s[i + 2] == 'd' && n >= 'a' && n <= 'z' && n != 's') return 0;   // (lode, lodge)
+    return 1;
+}
+static void pal_lodscan(module_t *m) {
+    const char *e = getenv("DM_PAL_LODSCAN"); if (e && !strcmp(e, "0")) return;
+    if (!m->ro_off || m->data_off <= m->ro_off || m->text_end > m->ro_off) { LOG("[lodscan] %s: no read-only section to search (ro %#llx data %#llx text %#llx)", m->name, (unsigned long long)m->ro_off, (unsigned long long)m->data_off, (unsigned long long)m->text_end); return; }
+    enum { NS = 160 }; static uint64_t so[NS], sx[NS][4]; static uint32_t sl[NS]; static int nx[NS]; int ns = 0;
+    const char *ro = (const char *)m->base;
+    for (uint64_t i = m->ro_off; i + 4 < m->data_off && ns < NS; i++) {
+        if (!lod_word(ro, (size_t)i)) continue;
+        uint64_t a = i; while (a > m->ro_off && a > i - 64 && ro[a - 1] >= 0x20 && ro[a - 1] < 0x7f) a--;
+        uint64_t b = i; while (b < m->data_off && b < i + 96 && ro[b] >= 0x20 && ro[b] < 0x7f) b++;
+        if (b >= m->data_off || ro[b] != 0 || (a > m->ro_off && ro[a - 1] != 0) || b - a < 3) { i = b; continue; }   // (a whole C string only)
+        if (ns && so[ns - 1] == a) { i = b; continue; }
+        so[ns] = a; sl[ns] = (uint32_t)(b - a); nx[ns] = 0; ns++; i = b; }
+    const uint32_t *t = (const uint32_t *)m->base; uint64_t nw = m->text_end / 4;
+    for (uint64_t k = 0; k < nw; k++) { uint32_t w = t[k]; if ((w & 0x9f000000u) != 0x90000000u) continue;
+        int64_t imm = (int64_t)((((w >> 5) & 0x7ffffu) << 2) | ((w >> 29) & 3u)); if (imm & (1 << 20)) imm -= 1 << 21;
+        uint64_t page = ((k * 4) & ~0xfffull) + (uint64_t)(imm << 12); uint32_t rd = w & 31;
+        if (page + 0x1000 <= m->ro_off || page >= m->data_off) continue;
+        for (uint64_t j = k + 1; j < k + 9 && j < nw; j++) { uint32_t v = t[j];
+            if ((v & 0xff800000u) != 0x91000000u || ((v >> 5) & 31) != rd) continue;
+            uint64_t tg = page + (((v >> 10) & 0xfffu) << (((v >> 22) & 1) ? 12 : 0));
+            int lo = 0, hi = ns - 1; while (lo <= hi) { int md = (lo + hi) / 2; if (so[md] == tg) { if (nx[md] < 4) sx[md][nx[md]] = k * 4; nx[md]++; break; } if (so[md] < tg) lo = md + 1; else hi = md - 1; }
+            break; } }
+    LOG("[lodscan] %s: %d strings naming a LOD in its read-only data (build %.32s); each with the code that takes its address:", m->name, ns, m->build_id);
+    for (int i = 0; i < ns; i++) {
+        char nm[100]; size_t L = sl[i] < sizeof nm - 1 ? sl[i] : sizeof nm - 1; memcpy(nm, ro + so[i], L); nm[L] = 0;
+        char xs[80] = ""; size_t o = 0; for (int x = 0; x < nx[i] && x < 4; x++) o += (size_t)snprintf(xs + o, sizeof xs - o, " +%llx", (unsigned long long)sx[i][x]);
+        LOG("[lodscan] +%llx \"%s\" xrefs %d:%s", (unsigned long long)so[i], nm, nx[i], xs);
+        if (nx[i] && sx[i][0] >= 64 && sx[i][0] + 64 <= m->text_end) { char hx[300]; size_t q = 0; const uint32_t *c = (const uint32_t *)(m->base + sx[i][0] - 64);
+            for (int x = 0; x < 32; x++) q += (size_t)snprintf(hx + q, sizeof hx - q, "%08x", c[x]);
+            LOG("[lodscan]    code +%llx: %s", (unsigned long long)(sx[i][0] - 64), hx); } }
+}
 // Widescreen for Legends: Arceus 1.1.1 (DM_ASPECT=wide, the menu's Picture → Widescreen; off by default): after Fl4sh's Ultrawide mods for 1.1.1, with this screen's own
 //   aspect (DM_WIDE_RATIO, its long side over its short, written by the app) instead of a fixed 21:9. The picture fills the screen (nvn_ovl.h) and the camera sees
 //   as much wider, so nothing is stretched:
@@ -1346,6 +1388,7 @@ static int builtin_patches(module_t *m, uint64_t lim, int64_t p0, int64_t p1, in
             if (!strncasecmp(m->build_id, "e91d29b57c7d7cb6407ff46bdf44957f", 32)) { LOG("%s: Switch 2 program: no built-in Switch 1 patches; the game renderer's game 5 table (build %.32s)", m->name, m->build_id); return n + gr_hooks_game(m, p0, p1, 5); }
             LOG("[RED] %s: the game 5 table is for Scarlet's Switch 2 main e91d29b5 only, not build %.32s: not applied", m->name, m->build_id); }
         LOG("%s: Switch 2 program: no built-in Switch 1 patches, no game renderer hooks (build %.32s)", m->name, m->build_id); return n; } }   // (the program ID: main loads before the sdk, whose spec string dm_sdk_ounce reads)
+    if (pfps_build(m->build_id)) pal_lodscan(m);   // (Scarlet Native X6 Pro: before any patch, the game's own code)
     if (pfps_build(m->build_id)) return n + paldea_fps_patch(m, lim, p0, p1) + pal_lua60(m, p0, p1) + pal_quality(m, p0, p1) + gr_hooks(m, p0, p1);   // (Scarlet / Violet 4.0.0: none of the Sword / Shield patches below are its)
     if (!strncasecmp(m->build_id, "aee8f150dda1b5a838806e1a5ea6827a", 32)) return n + arc_wide(m, lim, p0, p1) + arc_res(m, p0, p1) + arc_wide_render(m, p0, p1) + arc_pool_retry(m, lim, p0, p1) + arc_scale(m, lim, p0, p1) + gr_hooks(m, p0, p1);   // (Legends: Arceus 1.1.1: its 60 is hle_nvn.c arc_step, not the Sword / Shield patch; the game renderer after its patches)
     n += wide_patch(m, lim, p0, p1);

@@ -91,6 +91,11 @@
 - **A otimização do build-10 não pegou:** a linha "pipelines with no fragment stage" não apareceu. Os passes de profundidade do Scarlet têm fragment shader (provavelmente alpha test), e o vdrop normal já corta as saídas que esse shader não lê. Não há outro corte barato no motor: o custo é a posição de ~1,8 milhão de vértices do LOD alto.
   - Caminho que sobra: achar no jogo a distância / viés de LOD (engenharia reversa do main do Scarlet 4.0.0, como foi feito para "paldea dynres" em `hle_resscale.c`).
 
+- **build-11: engenharia reversa do LOD a partir do log** (`loader.c` pal_lodscan, DM_PAL_LODSCAN=0 desliga; não altera nada no jogo).
+  - O container não tem o executável do Scarlet. Ao carregar o main 4.0.0, o app procura nos dados somente leitura as strings que nomeiam um LOD ("LOD", "Lod", "lod" fora de palavras) e o código que pega o endereço de cada uma (ADRP + ADD).
+  - Para a primeira referência de cada string, registra também 32 palavras de instrução em hex, para desmontar aqui com `llvm-objdump` (aarch64).
+  - Linhas `[lodscan]` no log.txt. Próximo passo: escolher o candidato (viés / distância / escala de LOD) e testar um patch com verificação das palavras originais, como em pal_quality.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
