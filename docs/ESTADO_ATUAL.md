@@ -204,6 +204,13 @@
   - A GameActivity é hardwareAccelerated="false" e as janelas filhas herdam isso: o menu é desenhado pela CPU e não toca o driver GL.
   - Mantidos o escurecimento (fundo 0x73000000, toque fora fecha), o deslize e as teclas (remapKey no OnKeyListener da raiz).
 
+- **build-24: interface nova do Galar X6 Native** (pedido do usuário; o projeto visual é o canvas "Galar X6 Native — nova interface", e o código veio do x6-native, commit 0996fe7 "the new interface"):
+  - Visual grafite com um ciano só (BRAND/ON_BRAND) e a marca "X6". Menu com cabeçalho "Scarlet Native X6 Pro" + nome do jogo.
+  - **Sete abas** (Início, Imagem, Desempenho, Controles, Saves, Extras, Sistema): Mods e Cheats dentro de Extras; Online, Avançado e Sobre dentro de Sistema.
+  - Calibração pede confirmação e pode ser desfeita (cartão "Calibração ativa"). Botão de doação do autor original removido (créditos e licença ficam).
+  - Tela inicial: barra com a marca e o build, capa do jogo larga, **Jogar logo abaixo**, predefinições de imagem e o cartão "Otimizado para POCO X6 Pro". Os 3 passos de instalação ficam recolhidos depois de instalado.
+  - Mantidos do Scarlet: o menu como PopupWindow (correção do fechamento), as predefinições e opções do Scarlet, a cadeia de shaders e os plugins de mods.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
