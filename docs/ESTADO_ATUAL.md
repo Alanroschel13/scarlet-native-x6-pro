@@ -243,6 +243,9 @@
 - **build-28, escala 3D 75 % (rep32, mesmo lugar):** os alvos de 1920x1080 viraram 1440x810. O tempo dentro dos passes caiu de 33,4 para 26,2 ms (−22 %), mas as pausas entre passes ficaram iguais (12,7 ms) e o quadro também (p50 44 ms, GPU 34).
   - Os quadros longos mostram "GPU sync" de 47–70 ms: o jogo espera a GPU terminar antes de montar o próximo quadro. Esse revezamento é o limite, e não os pixels. Resolução reprovada como solução (igual ao Sword).
   - Os defeitos atribuídos ao SYNC_LAG no build-16 eram os mesmos que depois apareceram no código do build-8 (o NaN, hoje corrigido por padrão). Reteste pedido: Jogo adiantado à GPU = 1, com o resto em Auto. Atenção: no build-16 o quadro piorou para 94 ms com "submit+present" de 21–44 ms, o que não tem a ver com NaN.
+- **build-28, reteste do SYNC_LAG=1 (rep33), com o NaN corrigido: REPROVADO de vez.** Gráficos piscando e personagem incompleto (relato do usuário): defeitos reais do adiantamento, não o NaN. O jogo reescreve buffers que a GPU ainda está lendo.
+  - Desempenho: o quadro fica praticamente igual à GPU (p50 34–45 ms, com a GPU em 34–46), sem fila no submit. Mesmo com jogo e GPU sobrepostos, a GPU sozinha leva 35–45 ms nessa área.
+  - Conclusão para a área do inicial: chegar a 30 fps estáveis exige as duas coisas, menos trabalho de GPU (a escala 75 % tira ~7 ms) **e** sobreposição segura (espera seletiva, que precisaria saber quais buffers o jogo reescreve). É trabalho grande, sem garantia.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
