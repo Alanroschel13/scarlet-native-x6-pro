@@ -18,5 +18,19 @@ Leia primeiro:
 - Não há android.jar no container. Para checar o Java: `javac *.java` e procurar só erros de sintaxe; os erros de símbolo do Android são esperados.
 - Nunca faça commit de keystore. A assinatura usa o cache do Actions, ou o secret opcional KEYSTORE_B64.
 
+## Android Squad (use em toda tarefa Android)
+Em qualquer tarefa de construir, corrigir, revisar, auditar, otimizar ou analisar o app, use a skill **android-squad** (`.claude/skills/android-squad/SKILL.md`).
+- Ela ativa só os especialistas necessários. Cada especialista segue a sua skill de papel em `.claude/skills/android-squad/roles/`:
+  - ux-designer, ui-engineer, frontend-android, backend-api, database-android
+  - reverse-engineering, recompilation-android, programmer-android
+  - process-auditor, supervisor-orchestrator
+- Mudanças grandes ou de risco vão para o agente `android-auditor` (`.claude/agents/android-auditor.md`): código nativo, assinatura, segurança.
+- Stack real deste projeto, que prevalece sobre o padrão do squad (Kotlin / Compose / Room):
+  - app Android em **Java puro, sem Gradle** (`dm/android/app/java/com/nxnative`, UI feita em código, sem XML);
+  - APK montado por `dm/android/tools/build_apk.py` via `scripts/build_apk_pc.sh`;
+  - motor nativo em **C** com NDK (`dm/gfx`, `dm/host`, `dm/android/app/jni`) e Vulkan.
+  - O `detect_stack.sh` responde "project: none" aqui por não haver Gradle; isso é esperado.
+- O usuário lê as respostas: o YAML do squad pode vir junto, mas a explicação principal deve ser em português claro.
+
 ## Privacidade
 O e-mail e os dados pessoais do usuário nunca vão para serviços externos.
