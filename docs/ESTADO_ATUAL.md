@@ -181,6 +181,11 @@
   - O endereço lido fica sempre em `[anon:scudo:primary_reserve]` (0x74f78xxxxx), um ponteiro inválido dentro do driver OpenGL da Arm, ao desenhar o Dialog do menu (HWUI).
   - Não é o Vulkan do jogo. Ideias: pausar as submissões do jogo enquanto o menu abre; abrir o menu sem animação/dim; ver se acontece sem o overlay de desempenho.
 
+- **Defeitos continuam com Envio Inteiro e sem SYNC_LAG** (relato do usuário). O usuário achava a medição desligada, mas "Auto" ligava DM_NR_PASSGPU=1 no MT6897: os relatórios de passes estavam no log.
+  - Principal suspeito agora: a instrumentação dos builds 9/14/17, sobretudo os timestamps em volta de cópias, limpezas e dispatches (build-17). A roupa estava normal nos prints do build-8 e errada a partir do build-17.
+- **build-20:** DM_NR_PASSGPU sai do perfil do MT6897 (Auto = desligado; menu "Medir GPU por etapa" → On para medir).
+  - Teste: tudo em Auto, com envio em partes de 150. Se a roupa e o sol ficarem normais, a culpa era da medição e o envio em partes fica. Se não, testar Envio → Inteiro e depois comparar builds antigos.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

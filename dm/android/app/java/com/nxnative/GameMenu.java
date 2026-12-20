@@ -1332,7 +1332,7 @@ public final class GameMenu {
             choice(a, "DM_GR_LAYERED", "Reflexos (cubos)", new String[][] { { "", "Auto", "Auto: juntos no Dimensity 8300 / 8350 (de ~158 para ~68 passes por quadro fora de casa)" },
                 { "0", "Separados", "Separados: como no Galar Native original, cada face em um passe (use se reflexos, água ou metal ficarem estranhos)" },
                 { "1", "Juntos", "Juntos: as 6 faces de cada nível num passe só. Mais fps fora de casa" } });
-            choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: ligado no Dimensity 8300 / 8350 nesta fase de testes do Scarlet" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
+            choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: desligado (sem medição)" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
             choice(a, "DM_GR_SPLIT", "Envio à GPU", new String[][] { { "", "Auto", "Auto: no Dimensity 8300 / 8350, o quadro vai para a GPU em partes de 150 desenhos (ela começa antes, enquanto o resto é traduzido)" },
                 { "0", "Inteiro", "Inteiro: o quadro inteiro vai de uma vez, como antes" },

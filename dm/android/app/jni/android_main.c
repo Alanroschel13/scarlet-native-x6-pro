@@ -920,8 +920,8 @@ static void quality_tier(void) {
           //   DM_GR_LAYERED=0 (menu: Testes X6 → Reflexos) turns it off
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_LAYERED", "1" };
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_CBFWD", "1" };
-          // Scarlet Native X6 Pro: each pass's GPU time in the log while the Scarlet tests run (nr_core.c DM_NR_PASSGPU); DM_NR_PASSGPU=0 (menu: Off) turns it off
-          if (n < 24) q[n++] = (struct qt_set){ "DM_NR_PASSGPU", "1" };
+          // (Scarlet Native X6 Pro: the per-pass GPU timing is no longer on by default here (build-20): its timestamps around copies and dispatches (build-17) were a
+          //   suspect for the picture faults of builds 17-19. DM_NR_PASSGPU=1 (menu: Medir GPU por etapa → On) for a measurement)
           // Scarlet Native X6 Pro: the frame sent to the GPU in parts of 150 draws (gr_vk.c DM_GR_SPLIT): the GPU idled ~10 ms a frame waiting for gr's translation.
           //   DM_GR_SPLIT=0 (menu: Avançado → Envio à GPU → Inteiro) turns it off
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_SPLIT", "150" }; } }
