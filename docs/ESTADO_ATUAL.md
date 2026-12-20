@@ -118,6 +118,9 @@
   - A distância-limite é multiplicador × distância do modelo (x23: a do próprio modelo ou a padrão em [main+0x46dd570]).
   - Escalar a linha ativa (DM_PAL_LOD) continua reduzindo todos os limites na mesma proporção. Penhasco com Jogo: 32,4 ms nos passes.
 
+- **build-13, LOD em 75% (penhasco):** aplicado ("x 0.75" nas linhas 0 e 3). Passes de profundidade 13+14+15: 1,99 → 1,75 milhão de vértices e 11,8 → 10,6 ms. Total nos passes: 32,4 → 30,8 ms. O quadro continua em ~49 ms.
+  - Ganho real, mas pequeno: o penhasco está tão perto que segue em LOD0. Falta testar 50%.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
