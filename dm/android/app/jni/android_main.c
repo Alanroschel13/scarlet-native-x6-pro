@@ -924,7 +924,11 @@ static void quality_tier(void) {
           //   suspect for the picture faults of builds 17-19. DM_NR_PASSGPU=1 (menu: Medir GPU por etapa → On) for a measurement)
           // Scarlet Native X6 Pro: the frame sent to the GPU in parts of 150 draws (gr_vk.c DM_GR_SPLIT): the GPU idled ~10 ms a frame waiting for gr's translation.
           //   DM_GR_SPLIT=0 (menu: Avançado → Envio à GPU → Inteiro) turns it off
-          if (n < 24) q[n++] = (struct qt_set){ "DM_GR_SPLIT", "150" }; } }
+          if (n < 24) q[n++] = (struct qt_set){ "DM_GR_SPLIT", "150" };
+          // Scarlet Native X6 Pro (build-28): the NaN fixes in every fragment shader (nr_shader.c DM_NR_PROBE nanfix / nantex, clamped to ±65000 since build-26).
+          //   The player's clothes and skin were drawn with noisy specks on Arm's driver: fixed with them on (build-26 report), back with them off and the Sharp
+          //   upscaler (build-26, second report), so it was not the SGSR. DM_NR_PROBE=off (menu: Avançado → Pontos pretos → Off) turns it off
+          if (n < 24) q[n++] = (struct qt_set){ "DM_NR_PROBE", "nanfix,nantex" }; } }
     char set[640] = "", kept[640] = ""; size_t a = 0, b = 0;
     // the native renderer's automatic resolution, unless the player fixed one (DM_NR_RES_SCALE in env.txt, DM_RES_FIXED=1, or a percentage on the 3D render
     //   scale slider, DM_RES_CAP: held exactly). From 12-06 to 12-12 the slider was only auto's ceiling, and players found it did nothing (a phone with room

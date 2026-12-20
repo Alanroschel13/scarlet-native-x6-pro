@@ -1413,7 +1413,7 @@ public final class GameMenu {
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
             // Scarlet Native X6 Pro (build-25): the NaN fixes of the shaders (nr_shader.c DM_NR_PROBE: nanfix / nantex / nanmark, nvn_spv.c spv_probe): the sun's centre, the
             //   waves' glints and specks on clothes drawn black or noisy on Arm's driver (also on build-8's code)
-            choice(a, "DM_NR_PROBE", "Pontos pretos (sol, ondas, roupa)", new String[][] { { "", "Off", "Off: os shaders como o jogo manda" },
+            choice(a, "DM_NR_PROBE", "Pontos pretos (sol, ondas, roupa)", new String[][] { { "", "Auto", "Auto: no Dimensity 8300 / 8350, saídas e texturas corrigidas (corrige a roupa e a pele com pontilhado)" }, { "off", "Off", "Off: os shaders como o jogo manda" },
                 { "nanfix", "Corrigir saídas", "Corrigir saídas: um valor inválido (NaN) que um shader escreve vira 0, e infinito vira o maior valor possível" },
                 { "nanfix,nantex", "Corrigir saídas e texturas", "Corrigir saídas e texturas: também quando um shader lê um valor inválido que outra etapa deixou numa textura (impede que o preto se espalhe)" },
                 { "nanmark", "Marcar (teste)", "Marcar (teste): o que sairia preto por valor inválido aparece rosa/claro, para confirmar a causa" } });

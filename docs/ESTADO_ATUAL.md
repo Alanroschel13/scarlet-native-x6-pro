@@ -228,6 +228,8 @@
   - O HWUI (o renderizador de janelas do Android) mantém um único contexto OpenGL para o app. Depois que a tela inicial some, ele o descarta; ao abrir o menu com o jogo rodando, precisa criar outro, e o driver r44p1 cai criando um contexto GL enquanto o Vulkan do jogo trabalha.
   - Por isso nem Dialog sem aceleração (build-22) nem PopupWindow (build-23 a 26) resolveram, e por isso o menu abria na tela inicial (o contexto ainda existia).
 - **build-27:** `GameMenu.keepAlive()`: uma janela de 1 pixel, desenhada por hardware (FLAG_HARDWARE_ACCELERATED, não tocável e não focável), adicionada logo no começo do jogo e de novo em cada onResume. Ela segura o contexto do HWUI vivo, e o menu só desenha, sem criar contexto. O logcat mostra `[x6] janela viva`.
+- **Teste de isolamento (relatório ainda do build-26: Escalonamento Nítido, Imagem estável Off, Pontos pretos Off):** a roupa voltou a bugar (print). Então quem corrigia era o nanfix/nantex com limite 65000, não a troca do SGSR. O sol continua com o centro preto. O menu abriu com o jogo rodando nessa sessão sem fechar (o crash-summary do relatório é o antigo, das 10:09).
+- **build-28:** `DM_NR_PROBE=nanfix,nantex` padrão no MT6897/MT6896 (quality_tier). No menu, Pontos pretos passa a ter Auto (ligado) e Off (`off`).
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
