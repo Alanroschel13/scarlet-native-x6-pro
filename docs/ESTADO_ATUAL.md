@@ -143,6 +143,9 @@
 - **build-16:** menu Avançado → "Jogo adiantado à GPU" (DM_NVN_SYNC_LAG=1, `nvn_frame.c`): a espera do jogo pela fence termina 1 submissão antes, para ele montar o próximo quadro enquanto a GPU desenha.
   - Já era padrão no S25+ (Paldea, top), com a nota "batalhas não conferidas". No X6 (mid) estava desligado. É experimento: pode dar defeito se o jogo reescrever memória que a GPU ainda lê.
 
+- **build-16, "Jogo adiantado à GPU" (DM_NVN_SYNC_LAG=1) no X6 Pro: REPROVADO.** Muitos defeitos gráficos (relato do usuário) e quadro **pior**: p50 de 43 → 94 ms, com "NVN submit+present" de 21–44 ms.
+  - A opção saiu do menu (fica para o próximo build). Não ligar no MT6897.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
