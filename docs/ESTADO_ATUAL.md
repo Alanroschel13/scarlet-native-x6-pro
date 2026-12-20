@@ -199,6 +199,11 @@
 - **Menu fechando o app (4 vezes, também no build-21):** o Dialog do menu era desenhado pelo OpenGL do Android (HWUI), e o driver GL da Arm caía em `libGLES_mali.so+0xa177bc`.
   - **build-22:** as janelas do menu (o Dialog principal e o teste de toque) são desenhadas por software (`GameMenu.java` softWindow: tira FLAG_HARDWARE_ACCELERATED antes do show(), views em LAYER_TYPE_SOFTWARE). A GameActivity já era hardwareAccelerated=false, e os PopupWindow (overlay de fps) herdam isso dela.
 
+- **build-22 não resolveu o menu** (relato: fecha sempre que abre com o jogo rodando; na tela inicial funciona). Tirar FLAG_HARDWARE_ACCELERATED do Dialog não bastou.
+- **build-23:** o menu e o teste de toque viram **PopupWindow, janela filha da janela do jogo** (como a linha de fps, que nunca fechou o app), no lugar de Dialog.
+  - A GameActivity é hardwareAccelerated="false" e as janelas filhas herdam isso: o menu é desenhado pela CPU e não toca o driver GL.
+  - Mantidos o escurecimento (fundo 0x73000000, toque fora fecha), o deslize e as teclas (remapKey no OnKeyListener da raiz).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

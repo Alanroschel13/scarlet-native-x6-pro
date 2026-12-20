@@ -87,7 +87,7 @@ public final class GameMenu {
     private static boolean za(Activity a) { return "0100F43008C44000".equalsIgnoreCase(GameSettings.game(a)[0]); }   // Pokémon Legends: Z-A (Lumiose Native; this file is the same in every app)
 
     // ---------- the panel ----------
-    private static Dialog dlg; private static Activity act; private static LinearLayout rail, body; private static ScrollView scroll; private static TextView status;
+    private static android.widget.PopupWindow dlg; private static Activity act; private static LinearLayout rail, body; private static ScrollView scroll; private static TextView status;
     private static String page = "quick"; private static final Set<String> RESTART = new HashSet<>();   // settings changed that apply from the next start
     // Scarlet Native X6 Pro: the tabs a player uses first at the top; tests, diagnostics and bug reports in their own tab (Avançado) instead of mixed into Sistema
     private static final String[][] TABS = { { "quick", "Início" }, { "display", "Imagem" }, { "perf", "Desempenho" }, { "controls", "Controles" }, { "saves", "Saves" },
@@ -99,15 +99,15 @@ public final class GameMenu {
     private static void open(Activity a, String start) {
         if (dlg != null && dlg.isShowing()) { if (start != null) go(start); return; }
         act = a; if (start != null) page = start; else if (page.equals("remap") || page.equals("driver") || page.equals("order")) page = "display";
-        Dialog d = new Dialog(a); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int sw = a.getResources().getDisplayMetrics().widthPixels, sh = a.getResources().getDisplayMetrics().heightPixels;
+        final android.widget.PopupWindow[] dref = new android.widget.PopupWindow[1];
         LinearLayout panel = new LinearLayout(a); panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable pbg = new GradientDrawable(); pbg.setColor(BG); pbg.setCornerRadii(new float[] { dp(a, 22), dp(a, 22), 0, 0, 0, 0, dp(a, 22), dp(a, 22) }); panel.setBackground(pbg);
         // header: the game, a close button
         LinearLayout head = new LinearLayout(a); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(a, 20), dp(a, 14), dp(a, 12), dp(a, 8));
         View dot = new View(a); dot.setBackground(round(accent(a), dp(a, 6), 0, 0)); head.addView(dot, new LinearLayout.LayoutParams(dp(a, 10), dp(a, 10)));
         TextView title = text(a, GameSettings.game(a)[1], 19, TEXT, true); title.setPadding(dp(a, 10), 0, 0, 0); head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView close = text(a, "✕", 20, SUB, false); close.setPadding(dp(a, 14), dp(a, 6), dp(a, 14), dp(a, 6)); close.setOnClickListener(v -> d.dismiss()); head.addView(close);
+        TextView close = text(a, "✕", 20, SUB, false); close.setPadding(dp(a, 14), dp(a, 6), dp(a, 14), dp(a, 6)); close.setOnClickListener(v -> { if (dref[0] != null) dref[0].dismiss(); }); head.addView(close);
         panel.addView(head);
         LinearLayout mid = new LinearLayout(a); mid.setOrientation(LinearLayout.HORIZONTAL);
         rail = new LinearLayout(a); rail.setOrientation(LinearLayout.VERTICAL); rail.setPadding(dp(a, 10), dp(a, 4), dp(a, 6), dp(a, 10));
@@ -116,17 +116,21 @@ public final class GameMenu {
         scroll.addView(body); mid.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1));
         panel.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1));
         status = text(a, "", 13, SUB, false); status.setPadding(dp(a, 20), dp(a, 6), dp(a, 20), dp(a, 12)); status.setVisibility(View.GONE); panel.addView(status);
-        d.setContentView(panel);
-        Window w = d.getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        w.setLayout(Math.min(sw, Math.max(dp(a, 560), (int) (sw * 0.6f))), sh); w.setGravity(Gravity.END | Gravity.FILL_VERTICAL);
-        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); w.setDimAmount(0.45f);
-        w.setWindowAnimations(android.R.style.Animation_InputMethod);   // (slides in from the edge)
-        hideBars(w);
-        d.setOnKeyListener((x, kc, e) -> remapKey(kc, e));
-        d.setOnDismissListener(x -> { dlg = null; RESTART.clear(); capture = null; });
-        softWindow(w, panel);
-        dlg = d; d.show(); hideBars(w);
+        // Scarlet Native X6 Pro: the menu is a sub-window of the game's own window (a PopupWindow, as the fps line), not a Dialog of its own. A Dialog's window was
+        //   drawn by Android's OpenGL renderer, and opening it over the running game closed the app in Arm's driver (libGLES_mali.so+0xa177bc on the RenderThread,
+        //   builds 10-22, also with FLAG_HARDWARE_ACCELERATED cleared). GameActivity is hardwareAccelerated="false" and its sub-windows inherit that: the menu is
+        //   drawn by the CPU and never reaches the GL driver. The dim behind and the slide-in stay; a tap on the dim closes it, as before
+        android.widget.FrameLayout root = new android.widget.FrameLayout(a); root.setBackgroundColor(0x73000000);
+        root.setOnClickListener(v -> { if (dref[0] != null) dref[0].dismiss(); }); panel.setClickable(true);
+        android.widget.FrameLayout.LayoutParams plp = new android.widget.FrameLayout.LayoutParams(Math.min(sw, Math.max(dp(a, 560), (int) (sw * 0.6f))), -1, Gravity.END);
+        root.addView(panel, plp);
+        android.widget.PopupWindow d = new android.widget.PopupWindow(root, -1, -1, true); dref[0] = d;
+        d.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)); d.setClippingEnabled(false); d.setAnimationStyle(android.R.style.Animation_InputMethod);
+        root.setFocusableInTouchMode(true);
+        root.setOnKeyListener((v, kc, e) -> remapKey(kc, e));
+        softWindow(null, root); hideBarsView(root);
+        d.setOnDismissListener(() -> { dlg = null; RESTART.clear(); capture = null; });
+        dlg = d; d.showAtLocation(a.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0); root.requestFocus();
         go(page);
     }
     // Scarlet Native X6 Pro: the menu's windows drawn by the CPU, not by Android's OpenGL renderer. On the POCO X6 Pro (Arm's driver r44p1) opening the menu over the
@@ -134,8 +138,13 @@ public final class GameMenu {
     //   ran), a crash the app cannot fix in the driver. A window without FLAG_HARDWARE_ACCELERATED is drawn in software, so the menu never touches the GL driver
     //   (cleared before show(): ViewRootImpl reads it when the window is added); its views as software layers too
     private static void softWindow(Window w, View root) {
-        try { w.clearFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED); } catch (Throwable e) { }
+        try { if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED); } catch (Throwable e) { }
         try { if (root != null) root.setLayerType(View.LAYER_TYPE_SOFTWARE, null); } catch (Throwable e) { }
+    }
+    @SuppressWarnings("deprecation")
+    private static void hideBarsView(View v) {   // (the menu's sub-window: the game stays full screen behind it)
+        v.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
     @SuppressWarnings("deprecation")
     private static void hideBars(Window w) {   // the game stays full screen behind the panel (Immersive.java's flags on the panel's own window)
@@ -877,7 +886,7 @@ public final class GameMenu {
     //   fingers landing and lifting. Save writes the log to touch_test.txt, which the debug report carries. Nothing reaches the game while it is open
     private static void touchTest(Activity a) {
         if (dlg != null) dlg.dismiss();
-        Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final android.widget.PopupWindow[] tref = new android.widget.PopupWindow[1];
         final List<String> log = new ArrayList<>(); final long t0 = android.os.SystemClock.uptimeMillis();
         final Map<Integer, String> held = new HashMap<>(); final Map<Integer, Long> down = new HashMap<>();
         final android.graphics.Paint ring = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG), fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG), txt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -924,8 +933,10 @@ public final class GameMenu {
                 w.write("Touch test, " + new java.util.Date() + "\nScreen layout (control x y radius shown):\n" + layout + "\n"); for (String l : log) w.write(l + "\n"); }
             catch (IOException e) { }
             android.widget.Toast.makeText(a, t(a, "Saved: it goes into the next debug report (System → Make a debug report)."), android.widget.Toast.LENGTH_LONG).show(); });
-        button(a, bar, t(a, "Close"), false, d::dismiss);
-        d.setContentView(root); hideBars(d.getWindow()); softWindow(d.getWindow(), root); d.show(); hideBars(d.getWindow());
+        button(a, bar, t(a, "Close"), false, () -> { if (tref[0] != null) tref[0].dismiss(); });
+        android.widget.PopupWindow d = new android.widget.PopupWindow(root, -1, -1, true); tref[0] = d;   // (a sub-window of the game's, as the menu: no GL)
+        d.setBackgroundDrawable(new ColorDrawable(Color.BLACK)); d.setClippingEnabled(false); softWindow(null, root); hideBarsView(root);
+        d.showAtLocation(a.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
     }
     // The Online page: local play (Wi-Fi), friends over a VPN, and online play through a room server (OnlineBridge.java, dm/server). The older online room (hle_relay.c)
     //   keeps a card only while one is still set, to leave it: online play replaces it
