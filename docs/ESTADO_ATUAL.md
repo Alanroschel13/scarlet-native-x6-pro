@@ -166,6 +166,11 @@
   - De novo um SIGSEGV na **RenderThread** (`libGLES_mali.so+0xa177bc`, via `egl_color_buffer_wrap_external_planar`): segunda vez, ao abrir o menu durante o jogo. É o OpenGL da interface do Android importando um buffer de imagem, não o Vulkan do jogo. Investigar à parte (o menu pode estar usando uma imagem do jogo de fundo).
   - Situação do SYNC_LAG: ~10 ms de ganho real, mas sozinho deixa defeitos (roupa com ruído, sol preto). Com cópia de uniformes, fica lento demais. Caminho restante: espera seletiva.
 
+- **Defeitos continuam só com SYNC_LAG=1** (relato do usuário; cópia de uniformes desligada). Não são uniformes: provavelmente buffers e texturas que o jogo reescreve nos pools mapeados enquanto a GPU ainda lê, ou leitura de volta. **SYNC_LAG fica em Auto.**
+- **build-19: envio do quadro em partes no caminho gr** (`gr_vk.c`, DM_GR_SPLIT=<draws>; padrão 150 no MT6897 em `android_main.c`; menu Avançado → "Envio à GPU": Auto / Inteiro / Partes menores = 60).
+  - No fim de um passe, a cada N draws, chama `nr_sub_split()`: mesma submissão e mesma ordem, só enviado antes. Assim a GPU começa enquanto o gr traduz o resto.
+  - O caminho nativo já fazia isso (DM_NR_SPLIT=100), o gr não. É seguro, ao contrário do SYNC_LAG. O ganho esperado vai até o tempo de tradução do gr (~5–6 ms por quadro).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

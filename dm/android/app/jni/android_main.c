@@ -921,7 +921,10 @@ static void quality_tier(void) {
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_LAYERED", "1" };
           if (n < 24) q[n++] = (struct qt_set){ "DM_GR_CBFWD", "1" };
           // Scarlet Native X6 Pro: each pass's GPU time in the log while the Scarlet tests run (nr_core.c DM_NR_PASSGPU); DM_NR_PASSGPU=0 (menu: Off) turns it off
-          if (n < 24) q[n++] = (struct qt_set){ "DM_NR_PASSGPU", "1" }; } }
+          if (n < 24) q[n++] = (struct qt_set){ "DM_NR_PASSGPU", "1" };
+          // Scarlet Native X6 Pro: the frame sent to the GPU in parts of 150 draws (gr_vk.c DM_GR_SPLIT): the GPU idled ~10 ms a frame waiting for gr's translation.
+          //   DM_GR_SPLIT=0 (menu: Avançado → Envio à GPU → Inteiro) turns it off
+          if (n < 24) q[n++] = (struct qt_set){ "DM_GR_SPLIT", "150" }; } }
     char set[640] = "", kept[640] = ""; size_t a = 0, b = 0;
     // the native renderer's automatic resolution, unless the player fixed one (DM_NR_RES_SCALE in env.txt, DM_RES_FIXED=1, or a percentage on the 3D render
     //   scale slider, DM_RES_CAP: held exactly). From 12-06 to 12-12 the slider was only auto's ceiling, and players found it did nothing (a phone with room
