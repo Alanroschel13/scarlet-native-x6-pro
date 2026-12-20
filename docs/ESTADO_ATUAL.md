@@ -159,6 +159,9 @@
   - Os ~4,3 ms antes do passe 4 **não** são compute, cópia nem limpeza: nenhuma entrada `op` entre o passe 3 e o 4. Hipótese: GPU ociosa esperando a próxima parte da submissão, o mesmo revezamento que o SYNC_LAG corta.
 - **build-18:** "Jogo adiantado à GPU" de volta ao menu, com aviso, para dar para desligar.
 
+- **Relatório seguinte (prints com o sol preto e a camisa com ruído colorido):** o log.txt é **o mesmo** do relatório anterior: o jogo não rodou de novo depois da troca. O settings.txt não tem DM_VK_UBO_SNAPSHOT, então a cópia de uniformes não chegou a ser ligada.
+  - O sol preto e a textura da roupa com ruído parecem leitura de resultado da GPU antes da hora (exposição / visibilidade do sol, textura gerada na GPU). A cópia de uniformes pode não resolver isso. Se não resolver, o SYNC_LAG só serve com uma espera seletiva (adiantar só as esperas que não são leitura de volta), o que exige mais investigação.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
