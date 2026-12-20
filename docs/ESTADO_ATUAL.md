@@ -236,6 +236,10 @@
 - **build-28, teste com o celular frio, perto da cena do inicial:** headroom 0,85 a 0,95 (frio). O quadro sai ~33 ms só nos primeiros ~600 quadros (carregamento); depois fica em 44 ms com a GPU em 35–37 ms, e sobe devagar até 50 ms (GPU 41). Desenhos: ~1400 por quadro em 105 passes; o gr leva ~10 ms.
   - Conclusão: **é o lugar que é pesado, não o calor**. O calor soma alguns ms com o tempo, mas a cena já começa acima de 33 ms.
   - Próximo: relatório nessa cena com "Medir GPU por etapa" ligado, para ver quais passes custam mais.
+- **build-28, medição por etapa na área do inicial (rep31):** GPU 46 ms medidos = 33,4 ms dentro de 153 passes + 12,8 ms entre eles; ~1300 draws; o gr leva 17 ms por envio.
+  - Nenhum passe domina. Os maiores: 18 (profundidade 1080, 407 draws, 423k vértices) 2,85 ms; 15 (256x256) 2,2; 30 (tela cheia) 1,8; 17 1,6; 27 (960x540) 1,6; 20 1,1.
+  - ~10 ms das pausas "antes" ficam nos passes 5, 6, 8 e 9 (1 draw cada). Nos relatórios sem envio em partes (rep10/15/19) essas pausas eram ~0, então é a GPU esperando a próxima parte do quadro, não trabalho real. Trabalho real da GPU: ~36 ms.
+  - O diagnóstico aponta custo por pixel. Teste pedido: Desempenho → Escala de renderização 3D em 75 %, no mesmo lugar.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
