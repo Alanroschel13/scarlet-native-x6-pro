@@ -171,6 +171,11 @@
   - No fim de um passe, a cada N draws, chama `nr_sub_split()`: mesma submissão e mesma ordem, só enviado antes. Assim a GPU começa enquanto o gr traduz o resto.
   - O caminho nativo já fazia isso (DM_NR_SPLIT=100), o gr não. É seguro, ao contrário do SYNC_LAG. O ganho esperado vai até o tempo de tradução do gr (~5–6 ms por quadro).
 
+- **build-19, relatório com tudo em Auto (DM_GR_SPLIT=150 pelo perfil, sem SYNC_LAG):** quadro p50 **33–38 ms (~26–30 fps)**, contra 46–50 ms antes. Mas **os defeitos continuam**: roupa com ruído colorido e sol preto (print do usuário).
+  - Sem SYNC_LAG no settings, o envio em partes é o suspeito. O cache de texturas em disco foi descartado (0 acertos).
+  - Hipótese: o jogo grava dados do quadro (paleta de ossos, textura da roupa, visibilidade do sol) depois de enviar e antes do fence. Adiantar o início da GPU, por SYNC_LAG ou por partes, faz ela ler antes da escrita.
+  - Próximo passo: confirmar com Envio à GPU → Inteiro (os defeitos devem sumir e o fps voltar).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
