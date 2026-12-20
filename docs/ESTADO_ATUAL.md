@@ -216,6 +216,12 @@
   - O motor tem correção pronta só como teste: `DM_NR_PROBE` = nanfix (NaN escrito → 0, inf → ±65504), nantex (o mesmo em cada leitura de textura) e nanmark (marca em rosa). O comentário do motor cita "Scarlet's black grass blades by rocks".
 - **build-25:** menu Avançado → "Pontos pretos (sol, ondas, roupa)": Off / Corrigir saídas / Corrigir saídas e texturas / Marcar (teste).
 
+- **build-25, "Corrigir saídas e texturas" (DM_NR_PROBE=nanfix,nantex, mask 0x180):** aplicado (log), mas **não corrigiu** o sol nem a roupa, e a tela ficou muito bugada antes de a imagem do jogo entrar.
+  - Já descartado: a decodificação de BC na GPU. O log diz "BC layer: off on Arm's own Mali driver: BC textures converted on the CPU".
+  - Hipótese 1 (sol/ondas): valores acima de 65024 gravados num alvo B10G11R11 (formato 122) viram infinito no Mali, e o tonemap faz inf/inf = NaN → preto. A correção limitava a ±65504, que nesse formato ainda vira infinito.
+  - Hipótese 2 (roupa com pontilhado que muda com o ângulo): pontilhado temporal ("pontos que piscam"). No Galar X6 Native isso foi corrigido com o **Steady picture**, que o Scarlet desligou no build-4.
+- **build-26:** a correção de NaN limita a ±65000 (finito em todo formato float). Teste sugerido: "Pontos pretos" → Corrigir saídas e texturas, e Avançado → Steady picture → On.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

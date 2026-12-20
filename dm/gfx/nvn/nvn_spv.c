@@ -1508,7 +1508,7 @@ uint32_t *spv_clamp_zero(const uint32_t *code, size_t words, size_t *out_words) 
 // run with each kind tells which one carries the overflow (a picture that stops being white names it). The kinds (mask): PROBE_SAMPLES every texture sample and fetch
 // (clamped to [-1024, 1024]), PROBE_INPUTS every float the previous stage hands over (Input loads, [-16384, 16384]), PROBE_DIV every float division ([-16384, 16384]),
 // PROBE_OUTPUT what is stored to an output ([-64, 64]), and the arithmetic one kind at a time ([-16384, 16384]): PROBE_MUL (FMul, VectorTimesScalar), PROBE_ADD
-// (FAdd, FSub), PROBE_FMA (GLSL Fma). Not a probe but a fix: NAN_FIX_OUT turns a NaN stored to an output into 0 (infinities into ±65504, other values kept), NAN_FIX_TEX
+// (FAdd, FSub), PROBE_FMA (GLSL Fma). Not a probe but a fix: NAN_FIX_OUT turns a NaN stored to an output into 0 (infinities into ±65000, other values kept: 65000 is finite in every float target, B10G11R11's too), NAN_FIX_TEX
 // the same on every texture sample, so a NaN written by one pass can't spread through the passes that read it (#215: NaN reaches the lit scene's target)
 // NClamp also turns a NaN into the low bound. The result keeps its id: each op is emitted under a new one and the clamp takes the old. NULL when nothing matched
 // NAN_MARK_OUT (a test, 12-17: Scarlet's black grass blades by rocks): a NaN or infinity in a value stored to an output turns that value into a marker: a whole vector
@@ -1553,7 +1553,7 @@ uint32_t *spv_probe(const uint32_t *code, size_t words, size_t *out_words, unsig
     if (!hits || !glsl || !tf32 || !first_fn) goto none;
     {   // constants: lo / hi per kind and width
         static const uint32_t lo_bits[10] = { 0, 0xc4800000u, 0xc6800000u, 0xc6800000u, 0xc2800000u, 0xc6800000u, 0xc6800000u, 0xc6800000u, 0xc77fe000u, 0xc77fe000u },
-                              hi_bits[10] = { 0, 0x44800000u, 0x46800000u, 0x46800000u, 0x42800000u, 0x46800000u, 0x46800000u, 0x46800000u, 0x477fe000u, 0x477fe000u };   // ±1024, ±16384, output ±64, arithmetic ±16384, NaN fix ±65504
+                              hi_bits[10] = { 0, 0x44800000u, 0x46800000u, 0x46800000u, 0x42800000u, 0x46800000u, 0x46800000u, 0x46800000u, 0x477de800u, 0x477de800u };   // (Scarlet Native X6 Pro: the NaN fixes clamp to ±65000, not ±65504: 65504 stored to a B10G11R11 target (max 65024) is infinity again)   // ±1024, ±16384, output ±64, arithmetic ±16384, NaN fix ±65504
         uint32_t *o = malloc(4 * (words + hits * 56 + 128)); if (!o) goto none;   // (each: 8 words of clamp, up to 14 of vector bounds; a NaN fix up to 48, a NaN mark up to 44; the globals 98)
         uint32_t next = bound, cs[10][5][2], zero = 0, one = 0; memset(cs, 0, sizeof cs); size_t w = 0;
         // NaN fix: v -> NClamp(NMax(v, 0) + NMin(v, 0), -65504, 65504). NMax / NMin return the other operand for a NaN, so a NaN becomes 0 + 0, a finite value
