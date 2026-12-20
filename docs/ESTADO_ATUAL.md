@@ -190,6 +190,8 @@
   - Comparando o início do log do build-8 com o do build-20: mesmas opções de perfil, a não ser DM_GR_SPLIT e o lodscan (só leitura). O build-8 rodou com a economia de bateria do sistema ligada.
   - Próximo passo: **bisseção instalando builds antigos por cima** (build-8, depois 12 e 16). Se o build-8 também mostrar a roupa errada agora, a causa está em estado salvo (caches, save, configurações), não no código.
 
+- O Android recusa instalar o build-8 por cima do 20 (versionCode menor). Para a bisseção, o código de um build antigo é recompilado de um branch: **build-21 = código do build-8** (branch `bisect-build8`, commit 31decf4). O versionCode é o número do run, então sempre sobe.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
