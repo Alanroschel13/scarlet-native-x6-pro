@@ -121,6 +121,10 @@
 - **build-13, LOD em 75% (penhasco):** aplicado ("x 0.75" nas linhas 0 e 3). Passes de profundidade 13+14+15: 1,99 → 1,75 milhão de vértices e 11,8 → 10,6 ms. Total nos passes: 32,4 → 30,8 ms. O quadro continua em ~49 ms.
   - Ganho real, mas pequeno: o penhasco está tão perto que segue em LOD0. Falta testar 50%.
 
+- **build-13, LOD em 50% (penhasco):** aplicado nas linhas 0 e 3 ("x 0.50"), mas no penhasco os passes de profundidade continuam com ~1,87 milhão de vértices (passe 14: 1,03 milhão, 6,2 ms) e 30,1 ms nos passes. **Igual a 100% e 75%.**
+  - O penhasco não passa por esse LOD de modelos: é provável que seja **terreno** (sistema próprio: strings "TerrainDetail*") ou um modelo sem níveis. A diferença vista em 75% estava dentro da variação.
+  - Recomendação: deixar a Distância de detalhe em "Jogo". Próximo alvo possível: o LOD do terreno, analisando de novo o main exportado (ainda no scratchpad desta sessão; numa sessão nova, seria preciso exportar outra vez).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
