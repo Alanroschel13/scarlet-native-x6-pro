@@ -211,6 +211,11 @@
   - Tela inicial: barra com a marca e o build, capa do jogo larga, **Jogar logo abaixo**, predefinições de imagem e o cartão "Otimizado para POCO X6 Pro". Os 3 passos de instalação ficam recolhidos depois de instalado.
   - Mantidos do Scarlet: o menu como PopupWindow (correção do fechamento), as predefinições e opções do Scarlet, a cadeia de shaders e os plugins de mods.
 
+- **build-24 no aparelho:** o menu **abriu com o jogo rodando e não fechou** (log: "menu: opened" aos 479 s e o jogo seguiu). O fechamento do log anterior era do build-22. A capa do jogo na tela inicial não aparece: o `icon.jpg` não existe no Scarlet (logcat: ENOENT), e fica só o fundo.
+- **Pontos pretos:** além do centro do sol, também o brilho das ondas fica preto (print do usuário). São os pixels mais brilhantes, então é NaN/infinito no HDR. As regras de float do Switch já estão todas ligadas (mask 0xff, float controls 1).
+  - O motor tem correção pronta só como teste: `DM_NR_PROBE` = nanfix (NaN escrito → 0, inf → ±65504), nantex (o mesmo em cada leitura de textura) e nanmark (marca em rosa). O comentário do motor cita "Scarlet's black grass blades by rocks".
+- **build-25:** menu Avançado → "Pontos pretos (sol, ondas, roupa)": Off / Corrigir saídas / Corrigir saídas e texturas / Marcar (teste).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
