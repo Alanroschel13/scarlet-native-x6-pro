@@ -186,6 +186,10 @@
 - **build-20:** DM_NR_PASSGPU sai do perfil do MT6897 (Auto = desligado; menu "Medir GPU por etapa" → On para medir).
   - Teste: tudo em Auto, com envio em partes de 150. Se a roupa e o sol ficarem normais, a culpa era da medição e o envio em partes fica. Se não, testar Envio → Inteiro e depois comparar builds antigos.
 
+- **build-20 com tudo em Auto (medição desligada, envio em partes 150):** ~29 fps, mas a **roupa e o sol continuam errados**. A medição não era a causa.
+  - Comparando o início do log do build-8 com o do build-20: mesmas opções de perfil, a não ser DM_GR_SPLIT e o lodscan (só leitura). O build-8 rodou com a economia de bateria do sistema ligada.
+  - Próximo passo: **bisseção instalando builds antigos por cima** (build-8, depois 12 e 16). Se o build-8 também mostrar a roupa errada agora, a causa está em estado salvo (caches, save, configurações), não no código.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
