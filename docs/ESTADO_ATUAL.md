@@ -222,6 +222,13 @@
   - Hipótese 2 (roupa com pontilhado que muda com o ângulo): pontilhado temporal ("pontos que piscam"). No Galar X6 Native isso foi corrigido com o **Steady picture**, que o Scarlet desligou no build-4.
 - **build-26:** a correção de NaN limita a ±65000 (finito em todo formato float). Teste sugerido: "Pontos pretos" → Corrigir saídas e texturas, e Avançado → Steady picture → On.
 
+- **build-26, relatório (Pontos pretos = saídas e texturas, Imagem estável = On):** **roupa corrigida** (print do usuário). O sol continua com um ponto preto, só menor. O Imagem estável segurou só ~0,15% da tela, então falta saber qual dos dois corrigiu a roupa.
+  - Teste de isolamento pedido: Pontos pretos Off, Imagem estável Off, Upscaling = Sharp. Se a roupa continuar boa, a causa era o SGSR e o sharp vira padrão; se voltar a bugar, a causa era o NaN (limite 65000) e o nanfix vira padrão.
+- **Menu fechando o jogo, causa encontrada (rep27):** a pilha do fechamento termina em `eglCreateContext` (libGLES_mali.so+0x9b30f0, chamado do libEGL na RenderThread).
+  - O HWUI (o renderizador de janelas do Android) mantém um único contexto OpenGL para o app. Depois que a tela inicial some, ele o descarta; ao abrir o menu com o jogo rodando, precisa criar outro, e o driver r44p1 cai criando um contexto GL enquanto o Vulkan do jogo trabalha.
+  - Por isso nem Dialog sem aceleração (build-22) nem PopupWindow (build-23 a 26) resolveram, e por isso o menu abria na tela inicial (o contexto ainda existia).
+- **build-27:** `GameMenu.keepAlive()`: uma janela de 1 pixel, desenhada por hardware (FLAG_HARDWARE_ACCELERATED, não tocável e não focável), adicionada logo no começo do jogo e de novo em cada onResume. Ela segura o contexto do HWUI vivo, e o menu só desenha, sem criar contexto. O logcat mostra `[x6] janela viva`.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

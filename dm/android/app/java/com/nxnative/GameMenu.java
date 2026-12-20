@@ -143,6 +143,29 @@ public final class GameMenu {
         dlg = d; d.showAtLocation(a.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0); root.requestFocus();
         go(page);
     }
+    // Scarlet Native X6 Pro build-27: the menu closed the game in eglCreateContext (rep27: libGLES_mali.so+0xa177bc under eglCreateContext on the RenderThread).
+    //   Android's own UI renderer (HWUI) keeps one OpenGL context for the app's windows; once the setup screen is gone it lets that context go, and opening the menu
+    //   over the running game made it create a new one, which Arm's driver r44p1 does not survive while the game's Vulkan work runs (on the setup screen it did).
+    //   A 1-pixel hardware-drawn window, added when the game starts and kept for the whole game, holds that context alive: the menu then only draws, never creates it
+    private static View keep;
+    public static void keepAlive(Activity a) {
+        if (keep != null && keep.isAttachedToWindow()) return;
+        try {
+            View v = new View(a); v.setBackgroundColor(0x01000000);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, android.graphics.PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.START; lp.x = 0; lp.y = 0; lp.token = a.getWindow().getDecorView().getWindowToken(); lp.setTitle("x6-keep");
+            if (lp.token == null) return;
+            a.getWindowManager().addView(v, lp); keep = v;
+            android.util.Log.i("nxnative", "[x6] janela viva: contexto do HWUI mantido");
+        } catch (Throwable e) { android.util.Log.w("nxnative", "[x6] janela viva falhou: " + e); }
+    }
+    public static void keepDrop(Activity a) {
+        if (keep == null) return;
+        try { a.getWindowManager().removeViewImmediate(keep); } catch (Throwable e) { }
+        keep = null;
+    }
     // Scarlet Native X6 Pro: the menu's windows drawn by the CPU, not by Android's OpenGL renderer. On the POCO X6 Pro (Arm's driver r44p1) opening the menu over the
     //   game closed the app in libGLES_mali.so+0xa177bc on the RenderThread (builds 10, 18, 19, 21: a bad pointer inside Arm's GL driver while the game's Vulkan work
     //   ran), a crash the app cannot fix in the driver. A window without FLAG_HARDWARE_ACCELERATED is drawn in software, so the menu never touches the GL driver
