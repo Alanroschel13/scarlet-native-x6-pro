@@ -1334,6 +1334,8 @@ public final class GameMenu {
                 { "1", "Juntos", "Juntos: as 6 faces de cada nível num passe só. Mais fps fora de casa" } });
             choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: ligado no Dimensity 8300 / 8350 nesta fase de testes do Scarlet" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
+            choice(a, "DM_NVN_SYNC_LAG", "Jogo adiantado à GPU", new String[][] { { "", "Auto", "Auto: o jogo espera a GPU terminar o quadro que acabou de mandar (o padrão neste celular, sem defeitos)" },
+                { "1", "1 quadro", "1 quadro (teste): o jogo monta o próximo quadro enquanto a GPU desenha o atual. No X6 Pro deu ~28 fps, mas com defeitos piscando e pele/roupa erradas. Use junto com \"Copy the game's uniform data\" em On para testar se os defeitos somem" } });
             choice(a, "DM_X6_INST_THIN", "Grama e folhagem", new String[][] { { "", "Jogo", "Jogo: toda a grama e folhagem que o Scarlet desenha" },
                 { "0.75", "75%", "75%: desenhos com centenas de cópias (grama) ficam com 3/4 delas. Teste de fps perto de penhascos e campos" },
                 { "0.5", "50%", "50%: metade das cópias. Mais fps, grama visivelmente mais rala" } });

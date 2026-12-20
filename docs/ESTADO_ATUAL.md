@@ -153,6 +153,12 @@
 - **build-17:** o relatório de passes também mede o trabalho entre passes, como entradas `op` (`gr_vk.c` x6_op_begin, `nr_core.c` nr_op_ts_begin): dispatch de compute (8 dígitos do shader e grupos), cópia de buffer, buffer↔textura, cópia de textura, limpeza de textura.
   - Até 512 entradas por submissão (eram 256); a lista do relatório mostra os 20 mais caros.
 
+- **Erro meu no build-17:** tirei "Jogo adiantado à GPU" do menu, mas o DM_NVN_SYNC_LAG=1 ficou gravado no env.txt do usuário, sem como desligar. O relatório do build-17 rodou com ele ligado.
+  - Resultado nesse lugar comum: quadro p50 **35,4–35,6 ms (~28 fps)**, contra 46–50 ms sem ele, com defeitos piscando e pele/roupa do personagem erradas. No primeiro teste (build-16, penhasco, grama em 50%) tinha dado 94 ms.
+  - Conclusão: a sobreposição jogo/GPU vale ~10 ms por quadro. Os defeitos devem vir de memória que o jogo reescreve enquanto a GPU ainda lê. Hipótese: dados uniformes (matrizes de skinning). A cópia de uniformes no momento da gravação (DM_VK_UBO_SNAPSHOT=1, já no menu: "Copy the game's uniform data" → On) deve proteger isso.
+  - Os ~4,3 ms antes do passe 4 **não** são compute, cópia nem limpeza: nenhuma entrada `op` entre o passe 3 e o 4. Hipótese: GPU ociosa esperando a próxima parte da submissão, o mesmo revezamento que o SYNC_LAG corta.
+- **build-18:** "Jogo adiantado à GPU" de volta ao menu, com aviso, para dar para desligar.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
