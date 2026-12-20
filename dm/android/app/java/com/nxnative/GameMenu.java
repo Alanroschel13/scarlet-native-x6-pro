@@ -1334,6 +1334,9 @@ public final class GameMenu {
                 { "1", "Juntos", "Juntos: as 6 faces de cada nível num passe só. Mais fps fora de casa" } });
             choice(a, "DM_NR_PASSGPU", "Medir GPU por etapa", new String[][] { { "", "Auto", "Auto: ligado no Dimensity 8300 / 8350 nesta fase de testes do Scarlet" }, { "0", "Off", "Off: sem medição (um pouco mais de fps)" },
                 { "1", "On", "On: a cada ~10 s o log lista as etapas de desenho que mais gastam GPU (fique 1 minuto fora de casa e 1 minuto dentro, depois faça o debug report). Custa um pouco de fps" } });
+            choice(a, "DM_X6_INST_THIN", "Grama e folhagem", new String[][] { { "", "Jogo", "Jogo: toda a grama e folhagem que o Scarlet desenha" },
+                { "0.75", "75%", "75%: desenhos com centenas de cópias (grama) ficam com 3/4 delas. Teste de fps perto de penhascos e campos" },
+                { "0.5", "50%", "50%: metade das cópias. Mais fps, grama visivelmente mais rala" } });
             choice(a, "DM_PAL_LOD", "Distância de detalhe (LOD)", new String[][] { { "", "Jogo", "Jogo: as distâncias de detalhe do próprio Scarlet" },
                 { "0.75", "75%", "75%: os modelos detalhados só bem de perto. Menos vértices de frente para penhascos e morros" },
                 { "0.5", "50%", "50%: o detalhe máximo só muito perto. O maior ganho, mas a troca de modelo pode aparecer mais perto da câmera" } });

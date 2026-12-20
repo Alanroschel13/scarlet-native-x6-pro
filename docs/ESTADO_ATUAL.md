@@ -129,6 +129,15 @@
   - Para cada um: draws, vértices, máximo de instâncias, primitiva, e se tem tesselação ou geometry shader. Serve para separar terreno (patches instanciados ou tesselados), rochas e grama.
   - Strings de terreno no main: "terrainGridSize" e "terrainMaxUpdateCount" (lidos de flatbuffer em +0x151007c / +0x15103b4), "tesselationFactor", "desiredTrisPerChunk", "terrain_depth.trsha", "SetupTerrain", "trinity_TerrainStreamingSetting".
 
+- **Relatório do build-14 (penhasco, LOD em Jogo):** passe mais pesado 1920x1080 só profundidade, 1179 mil vértices. Por vertex shader:
+  - `42ddb4d48a0bff6b`: **551 mil em 101 draws sem instâncias** (malhas grandes: terreno em pedaços ou rochas).
+  - `ee1719e0a5e3842e`: **326 mil em 15 draws com até 1287 instâncias** (grama / "detail instances").
+  - `3ddeb0a2` 64 mil (até 34 instâncias); os demais, 23–57 mil cada. Nenhum com tesselação.
+  - No main, as distâncias de grama e árvores são parâmetros de ambiente: GrassNearBegin/End, TreeNear/Far ↔ DetailInstanceFade* / WorldInstanceFade* (+0x162a18c..; +0x202b1xx).
+- **build-15:**
+  - Opção Avançado → "Grama e folhagem" (DM_X6_INST_THIN 0.75 / 0.5): draws com 256 instâncias ou mais desenham só essa fração delas, em todos os passes (`gr_vk.c`).
+  - O relatório agora diz quantas texturas o vertex shader lê (terreno por heightmap lê textura no vértice).
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

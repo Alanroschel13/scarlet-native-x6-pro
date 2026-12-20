@@ -527,14 +527,15 @@ static uint64_t g_gr_draws, g_pass_draws0, g_gr_verts, g_pass_verts0, g_gr_ind, 
 // Scarlet Native X6 Pro: the heaviest pass's vertices by vertex shader (DM_NR_PASSGPU on): every ~10 s the pass with the most vertices, its 8 shaders with the most,
 //   each with its draws, vertices, the most instances of one draw, its primitive and whether it tessellates. Which shaders a cliff's 1-2 million vertices are
 //   (terrain, rocks, grass) decides what can be cut
-typedef struct { const char *vs, *fs; uint64_t v; uint32_t n, inst, prim; uint8_t tess, geom; } pk_ent;
+typedef struct { const char *vs, *fs; uint64_t v; uint32_t n, inst, prim; uint8_t tess, geom, vres; } pk_ent;
 static pk_ent g_pk[48], g_pkb[48]; static int g_npk, g_npkb; static uint64_t g_pkb_v, g_pk_t0; static uint32_t g_pkb_w, g_pkb_h, g_pkb_df; static const nr_prog *t_pk_pr; static uint64_t t_pk_v0; static uint32_t t_pk_inst, t_pk_prim;
 static int pkcmp(const void *a, const void *b) { uint64_t x = ((const pk_ent *)a)->v, y = ((const pk_ent *)b)->v; return x < y ? 1 : x > y ? -1 : 0; }
 static void pk_draw_end(void) {
     const nr_prog *pr = t_pk_pr; t_pk_pr = NULL; if (!pr || !pr->sh[0]) return;
     uint64_t dv = g_gr_verts - t_pk_v0; const char *vs = pr->sh[0]->hex; int i = 0;
     while (i < g_npk && g_pk[i].vs != vs) i++;
-    if (i == g_npk) { if (g_npk == 48) return; g_npk++; g_pk[i] = (pk_ent){ vs, pr->sh[1] ? pr->sh[1]->hex : NULL, 0, 0, 0, t_pk_prim, (uint8_t)(pr->sh[3] || pr->sh[4]), (uint8_t)(pr->sh[2] != NULL) }; }
+    if (i == g_npk) { if (g_npk == 48) return; g_npk++; g_pk[i] = (pk_ent){ vs, pr->sh[1] ? pr->sh[1]->hex : NULL, 0, 0, 0, t_pk_prim, (uint8_t)(pr->sh[3] || pr->sh[4]), (uint8_t)(pr->sh[2] != NULL), 0 };
+        for (int r = 0; r < pr->sh[0]->nres && r < 64; r++) if (pr->sh[0]->how[r].what == NW_TEX || pr->sh[0]->how[r].what == NW_TEXU) g_pk[i].vres++; }
     g_pk[i].v += dv; g_pk[i].n++; if (t_pk_inst > g_pk[i].inst) g_pk[i].inst = t_pk_inst;
 }
 static void pk_pass_end(uint64_t verts, uint32_t w, uint32_t h, uint32_t df) {
@@ -545,8 +546,8 @@ static void pk_pass_end(uint64_t verts, uint32_t w, uint32_t h, uint32_t df) {
     if (!g_pk_t0) g_pk_t0 = now; if (now - g_pk_t0 < 10 || !g_pkb_v) return;
     qsort(g_pkb, (size_t)g_npkb, sizeof *g_pkb, pkcmp);
     NLOG("[x6] heaviest pass in 10 s: %ux%u depth %u, %.0fk vertices; by vertex shader:", g_pkb_w, g_pkb_h, g_pkb_df, g_pkb_v / 1000.0);
-    for (int i = 0; i < g_npkb && i < 8; i++) NLOG("[x6]    vs %s fs %s: %.0fk vertices in %u draws (up to %u instances), prim %u%s%s", g_pkb[i].vs, g_pkb[i].fs ? g_pkb[i].fs : "-", g_pkb[i].v / 1000.0,
-                                                    g_pkb[i].n, g_pkb[i].inst, g_pkb[i].prim, g_pkb[i].tess ? ", TESSELLATED" : "", g_pkb[i].geom ? ", geometry shader" : "");
+    for (int i = 0; i < g_npkb && i < 8; i++) NLOG("[x6]    vs %s fs %s: %.0fk vertices in %u draws (up to %u instances), prim %u, %u textures read by the vertex shader%s%s", g_pkb[i].vs, g_pkb[i].fs ? g_pkb[i].fs : "-", g_pkb[i].v / 1000.0,
+                                                    g_pkb[i].n, g_pkb[i].inst, g_pkb[i].prim, g_pkb[i].vres, g_pkb[i].tess ? ", TESSELLATED" : "", g_pkb[i].geom ? ", geometry shader" : "");
     g_pkb_v = 0; g_npkb = 0; g_pk_t0 = now;
 }
 static int pass_begin_(const p_set_rt *rt, const p_clear_color *clears, int nclear, const p_clear_ds *cds);
@@ -1416,6 +1417,12 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
                if (chg) { run0 = b; vbs[0] = vb; vos[0] = vo; nrun = 1; } }
         if (chg) { DC.vb[b] = vb; DC.vo[b] = vo; DC.vb_ok |= 1u << b; } } }
     uint32_t inst = (uint32_t)(dw ? dw->instances : di->instances); if (!inst) inst = 1;
+    // Scarlet Native X6 Pro: draws of 256 or more instances (Scarlet's grass: up to 1287 a draw, 326k vertices of a cliff's 1.2 million in its depth pass) drawn with
+    //   a fraction of them (DM_X6_INST_THIN=0.25 - 1; the menu's Avançado → Grama e folhagem). The same draw keeps the same instances in every pass (depth, shadow,
+    //   colour), so the passes agree; which ones remain is the game's order. Unset: all of them
+    { static float th = -1; if (th < 0) { const char *e = getenv("DM_X6_INST_THIN"); float v = e ? (float)atof(e) : 1; th = v >= 0.25f && v < 1 ? v : 0;
+        if (th) NLOG("[x6] draws of 256+ instances drawn with %.0f %% of them (DM_X6_INST_THIN)", th * 100); }
+      if (th && inst >= 256) { uint32_t ni = (uint32_t)(inst * th); inst = ni ? ni : 1; } }
     cw_draw(pr, B);
     if (dw) {
         if (dw->ind) { VkBuffer ib; VkDeviceSize io, il; if (!nr_pool_buf(dw->ind, &ib, &io, &il) || quads) GRET0;
