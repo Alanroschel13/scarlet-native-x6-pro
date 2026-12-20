@@ -176,6 +176,11 @@
   - Hipótese: o jogo grava dados do quadro (paleta de ossos, textura da roupa, visibilidade do sol) depois de enviar e antes do fence. Adiantar o início da GPU, por SYNC_LAG ou por partes, faz ela ler antes da escrita.
   - Próximo passo: confirmar com Envio à GPU → Inteiro (os defeitos devem sumir e o fps voltar).
 
+- **build-19 com Envio à GPU → Inteiro (DM_GR_SPLIT=0):** quadro p50 41–44 ms (o fps voltou ao de antes). O usuário não disse se os defeitos sumiram.
+  - **Terceiro fechamento ao abrir o menu** (builds 10, 18 e 19): SIGSEGV na RenderThread em `libGLES_mali.so+0xa177bc`, logo depois de "menu: opened".
+  - O endereço lido fica sempre em `[anon:scudo:primary_reserve]` (0x74f78xxxxx), um ponteiro inválido dentro do driver OpenGL da Arm, ao desenhar o Dialog do menu (HWUI).
+  - Não é o Vulkan do jogo. Ideias: pausar as submissões do jogo enquanto o menu abre; abrir o menu sem animação/dim; ver se acontece sem o overlay de desempenho.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
