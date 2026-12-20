@@ -240,6 +240,9 @@
   - Nenhum passe domina. Os maiores: 18 (profundidade 1080, 407 draws, 423k vértices) 2,85 ms; 15 (256x256) 2,2; 30 (tela cheia) 1,8; 17 1,6; 27 (960x540) 1,6; 20 1,1.
   - ~10 ms das pausas "antes" ficam nos passes 5, 6, 8 e 9 (1 draw cada). Nos relatórios sem envio em partes (rep10/15/19) essas pausas eram ~0, então é a GPU esperando a próxima parte do quadro, não trabalho real. Trabalho real da GPU: ~36 ms.
   - O diagnóstico aponta custo por pixel. Teste pedido: Desempenho → Escala de renderização 3D em 75 %, no mesmo lugar.
+- **build-28, escala 3D 75 % (rep32, mesmo lugar):** os alvos de 1920x1080 viraram 1440x810. O tempo dentro dos passes caiu de 33,4 para 26,2 ms (−22 %), mas as pausas entre passes ficaram iguais (12,7 ms) e o quadro também (p50 44 ms, GPU 34).
+  - Os quadros longos mostram "GPU sync" de 47–70 ms: o jogo espera a GPU terminar antes de montar o próximo quadro. Esse revezamento é o limite, e não os pixels. Resolução reprovada como solução (igual ao Sword).
+  - Os defeitos atribuídos ao SYNC_LAG no build-16 eram os mesmos que depois apareceram no código do build-8 (o NaN, hoje corrigido por padrão). Reteste pedido: Jogo adiantado à GPU = 1, com o resto em Auto. Atenção: no build-16 o quadro piorou para 94 ms com "submit+present" de 21–44 ms, o que não tem a ver com NaN.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
