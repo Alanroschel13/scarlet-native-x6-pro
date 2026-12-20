@@ -138,6 +138,11 @@
   - Opção Avançado → "Grama e folhagem" (DM_X6_INST_THIN 0.75 / 0.5): draws com 256 instâncias ou mais desenham só essa fração delas, em todos os passes (`gr_vk.c`).
   - O relatório agora diz quantas texturas o vertex shader lê (terreno por heightmap lê textura no vértice).
 
+- **build-15, grama em 50% (penhasco):** vértices da grama 326 → 158 mil, mas passes 31,4 → 30,2 ms. A grama custa pouco; o vertex shader principal (`42ddb4d4`, 569 mil vértices) **não lê textura**, então são malhas (rochas/penhasco) sem LOD, não terreno por heightmap. Grama volta para "Jogo".
+  - O quadro (~49–53 ms) é maior que a GPU nos passes + entre eles (~39 ms). Os longframes mostram "image acquire" de ~35 ms ou "GPU sync" de ~37 ms: o jogo, o replay e a GPU se revezam, e a GPU fica ociosa entre os quadros.
+- **build-16:** menu Avançado → "Jogo adiantado à GPU" (DM_NVN_SYNC_LAG=1, `nvn_frame.c`): a espera do jogo pela fence termina 1 submissão antes, para ele montar o próximo quadro enquanto a GPU desenha.
+  - Já era padrão no S25+ (Paldea, top), com a nota "batalhas não conferidas". No X6 (mid) estava desligado. É experimento: pode dar defeito se o jogo reescrever memória que a GPU ainda lê.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
