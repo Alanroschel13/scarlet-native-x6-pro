@@ -230,6 +230,9 @@
 - **build-27:** `GameMenu.keepAlive()`: uma janela de 1 pixel, desenhada por hardware (FLAG_HARDWARE_ACCELERATED, não tocável e não focável), adicionada logo no começo do jogo e de novo em cada onResume. Ela segura o contexto do HWUI vivo, e o menu só desenha, sem criar contexto. O logcat mostra `[x6] janela viva`.
 - **Teste de isolamento (relatório ainda do build-26: Escalonamento Nítido, Imagem estável Off, Pontos pretos Off):** a roupa voltou a bugar (print). Então quem corrigia era o nanfix/nantex com limite 65000, não a troca do SGSR. O sol continua com o centro preto. O menu abriu com o jogo rodando nessa sessão sem fechar (o crash-summary do relatório é o antigo, das 10:09).
 - **build-28:** `DM_NR_PROBE=nanfix,nantex` padrão no MT6897/MT6896 (quality_tier). No menu, Pontos pretos passa a ter Auto (ligado) e Off (`off`).
+- **build-28, relatório:** **menu corrigido**. A janela `x6-keep` foi criada e o menu abriu várias vezes com o jogo rodando, sem fechar. O padrão foi aplicado (`DM_NR_PROBE=nanfix,nantex`, mask 0x180).
+  - Sessão longa (~10 min). O quadro começa em 33 ms (igual ao build-26) e piora sozinho: p50 33 → 43 → 51 → 63 ms. A GPU vai de 33 a 52 ms, com a mesma resolução (dynres travado no passo 4 de 4).
+  - O headroom térmico fica entre 1,05 e 1,15 a sessão toda, igual às sessões curtas anteriores. Suspeitas: a GPU perdendo clock com o calor (o clock não é legível no aparelho) ou o lugar do mapa. Perguntei ao usuário.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
