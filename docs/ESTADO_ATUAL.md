@@ -233,6 +233,9 @@
 - **build-28, relatório:** **menu corrigido**. A janela `x6-keep` foi criada e o menu abriu várias vezes com o jogo rodando, sem fechar. O padrão foi aplicado (`DM_NR_PROBE=nanfix,nantex`, mask 0x180).
   - Sessão longa (~10 min). O quadro começa em 33 ms (igual ao build-26) e piora sozinho: p50 33 → 43 → 51 → 63 ms. A GPU vai de 33 a 52 ms, com a mesma resolução (dynres travado no passo 4 de 4).
   - O headroom térmico fica entre 1,05 e 1,15 a sessão toda, igual às sessões curtas anteriores. Suspeitas: a GPU perdendo clock com o calor (o clock não é legível no aparelho) ou o lugar do mapa. Perguntei ao usuário.
+- **build-28, teste com o celular frio, perto da cena do inicial:** headroom 0,85 a 0,95 (frio). O quadro sai ~33 ms só nos primeiros ~600 quadros (carregamento); depois fica em 44 ms com a GPU em 35–37 ms, e sobe devagar até 50 ms (GPU 41). Desenhos: ~1400 por quadro em 105 passes; o gr leva ~10 ms.
+  - Conclusão: **é o lugar que é pesado, não o calor**. O calor soma alguns ms com o tempo, mas a cena já começa acima de 33 ms.
+  - Próximo: relatório nessa cena com "Medir GPU por etapa" ligado, para ver quais passes custam mais.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
