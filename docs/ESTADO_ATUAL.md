@@ -114,6 +114,10 @@
 - **build-13:** `hle_resscale.c` pal_lod_tick lê a linha ativa a cada 30 apresentações e registra "paldea LOD: ..." no log. Com DM_PAL_LOD=0.3–1 (menu Avançado → "Distância de detalhe (LOD)": Jogo / 75% / 50%), escala a linha ativa.
   - A escala é refeita quando o jogo grava os próprios valores de volta, e a mesma linha nunca é escalada duas vezes.
 
+- **build-13, relatório com LOD em Jogo:** a leitura funciona. A tabela em settings+0x90 tem **1.0 em todas as linhas**, então são **multiplicadores** por linha (o índice muda durante o jogo: 0 → 1 → 3), não as distâncias.
+  - A distância-limite é multiplicador × distância do modelo (x23: a do próprio modelo ou a padrão em [main+0x46dd570]).
+  - Escalar a linha ativa (DM_PAL_LOD) continua reduzindo todos os limites na mesma proporção. Penhasco com Jogo: 32,4 ms nos passes.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.
