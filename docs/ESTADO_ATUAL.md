@@ -192,6 +192,13 @@
 
 - O Android recusa instalar o build-8 por cima do 20 (versionCode menor). Para a bisseção, o código de um build antigo é recompilado de um branch: **build-21 = código do build-8** (branch `bisect-build8`, commit 31decf4). O versionCode é o número do run, então sempre sobe.
 
+- **build-21 (código do build-8): o defeito aparece também.** Nos prints do usuário, o mesmo build mostra a roupa normal num momento e com ruído em outro (quando a luz vem de trás / perto do sol), e o sol preto nos dois.
+  - **Os defeitos não vêm das mudanças de desempenho** (SYNC_LAG, envio em partes, medição). São defeitos de renderização que já existiam e dependem da luz e do ângulo. Prints antigos só não pegavam o sol nem esse ângulo.
+  - Hipótese: NaN / infinito / precisão no driver da Arm (brilho especular na roupa, centro do sol). Quirks a investigar: Q_NAN_MINMAX, Q_EXACT_MATH, Q_FLOAT_CONTROLS, `nr_shader.c`.
+  - Consequência: o envio em partes (DM_GR_SPLIT=150, ~26–30 fps) **pode ficar ligado**.
+- **Menu fechando o app (4 vezes, também no build-21):** o Dialog do menu era desenhado pelo OpenGL do Android (HWUI), e o driver GL da Arm caía em `libGLES_mali.so+0xa177bc`.
+  - **build-22:** as janelas do menu (o Dialog principal e o teste de toque) são desenhadas por software (`GameMenu.java` softWindow: tira FLAG_HARDWARE_ACCELERATED antes do show(), views em LAYER_TYPE_SOFTWARE). A GameActivity já era hardwareAccelerated=false, e os PopupWindow (overlay de fps) herdam isso dela.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

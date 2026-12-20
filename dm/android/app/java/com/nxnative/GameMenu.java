@@ -125,8 +125,17 @@ public final class GameMenu {
         hideBars(w);
         d.setOnKeyListener((x, kc, e) -> remapKey(kc, e));
         d.setOnDismissListener(x -> { dlg = null; RESTART.clear(); capture = null; });
+        softWindow(w, panel);
         dlg = d; d.show(); hideBars(w);
         go(page);
+    }
+    // Scarlet Native X6 Pro: the menu's windows drawn by the CPU, not by Android's OpenGL renderer. On the POCO X6 Pro (Arm's driver r44p1) opening the menu over the
+    //   game closed the app in libGLES_mali.so+0xa177bc on the RenderThread (builds 10, 18, 19, 21: a bad pointer inside Arm's GL driver while the game's Vulkan work
+    //   ran), a crash the app cannot fix in the driver. A window without FLAG_HARDWARE_ACCELERATED is drawn in software, so the menu never touches the GL driver
+    //   (cleared before show(): ViewRootImpl reads it when the window is added); its views as software layers too
+    private static void softWindow(Window w, View root) {
+        try { w.clearFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED); } catch (Throwable e) { }
+        try { if (root != null) root.setLayerType(View.LAYER_TYPE_SOFTWARE, null); } catch (Throwable e) { }
     }
     @SuppressWarnings("deprecation")
     private static void hideBars(Window w) {   // the game stays full screen behind the panel (Immersive.java's flags on the panel's own window)
@@ -916,7 +925,7 @@ public final class GameMenu {
             catch (IOException e) { }
             android.widget.Toast.makeText(a, t(a, "Saved: it goes into the next debug report (System → Make a debug report)."), android.widget.Toast.LENGTH_LONG).show(); });
         button(a, bar, t(a, "Close"), false, d::dismiss);
-        d.setContentView(root); hideBars(d.getWindow()); d.show(); hideBars(d.getWindow());
+        d.setContentView(root); hideBars(d.getWindow()); softWindow(d.getWindow(), root); d.show(); hideBars(d.getWindow());
     }
     // The Online page: local play (Wi-Fi), friends over a VPN, and online play through a room server (OnlineBridge.java, dm/server). The older online room (hle_relay.c)
     //   keeps a card only while one is still set, to leave it: online play replaces it
