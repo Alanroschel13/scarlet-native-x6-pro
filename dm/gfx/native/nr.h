@@ -165,7 +165,8 @@ void nr_pre_uploaded(uint64_t bytes); uint64_t nr_upload_split_bytes(void);   //
 uint64_t nr_cur_frame(void); void nr_frame_gpu_pending(uint64_t f, int d);
 void nr_device_lost(const char *where, int r) __attribute__((noreturn));   // nr_core.c: a lost device ends the run (crumbs, crash note)
 void nr_pass_ts_begin(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_t cf, uint32_t df);   // DM_NR_PASSGPU: around each pass (nr_exec.c)
-void nr_pass_ts_verts(uint64_t verts, uint32_t ind);   // (Scarlet Native X6 Pro: before nr_pass_ts_end, gr_vk.c)
+void nr_pass_ts_verts(uint64_t verts, uint32_t ind);
+__attribute__((weak)) int nr_passgpu_on(void);   // (Scarlet Native X6 Pro: DM_NR_PASSGPU on)   // (Scarlet Native X6 Pro: before nr_pass_ts_end, gr_vk.c)
 void nr_pass_ts_end(VkCommandBuffer cb, uint32_t draws);
 void nr_exec_frame_end(void);       // nr_present: the frame's passes are numbered from 0 again   // what is recorded so far goes to the GPU now (no fence): the GPU starts while the rest of the submission is translated
 void nr_exec_copy_b2t(const p_copy_b2t *c, int64_t row, int64_t img, int to_buffer);   // the game renderer's copies and texture clears through nr_exec.c's own (gr_vk.c)

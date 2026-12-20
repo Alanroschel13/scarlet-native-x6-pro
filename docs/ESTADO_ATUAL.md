@@ -125,6 +125,10 @@
   - O penhasco não passa por esse LOD de modelos: é provável que seja **terreno** (sistema próprio: strings "TerrainDetail*") ou um modelo sem níveis. A diferença vista em 75% estava dentro da variação.
   - Recomendação: deixar a Distância de detalhe em "Jogo". Próximo alvo possível: o LOD do terreno, analisando de novo o main exportado (ainda no scratchpad desta sessão; numa sessão nova, seria preciso exportar outra vez).
 
+- **build-14 (investigação do terreno):** com DM_NR_PASSGPU ligado, a cada ~10 s o log mostra o passe com mais vértices e os 8 vertex shaders que mais desenham nele (`[x6] heaviest pass`, `gr_vk.c` pk_pass_end).
+  - Para cada um: draws, vértices, máximo de instâncias, primitiva, e se tem tesselação ou geometry shader. Serve para separar terreno (patches instanciados ou tesselados), rochas e grama.
+  - Strings de terreno no main: "terrainGridSize" e "terrainMaxUpdateCount" (lidos de flatbuffer em +0x151007c / +0x15103b4), "tesselationFactor", "desiredTrisPerChunk", "terrain_depth.trsha", "SetupTerrain", "trinity_TerrainStreamingSetting".
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

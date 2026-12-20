@@ -687,6 +687,7 @@ static void fence_time_push(uint64_t frame) {
     pthread_mutex_unlock(&FT.mu);
 }
 // ---------- DM_NR_PASSGPU=1: each pass's GPU time, summed by its place in the submission; every 300 submissions the costliest passes ----------
+int nr_passgpu_on(void);   // (Scarlet Native X6 Pro: gr_vk.c pk_pass_end)
 static int passgpu_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_NR_PASSGPU"); v = e && strcmp(e, "0") && N.props.limits.timestampPeriod > 0; } return v; }
 static struct { double sum, gap, kv, ind; uint32_t n, w, h, cf, df, draws; } g_pt[256]; static int g_pt_subs;   // (gap: the GPU time between the pass before and this one: compute, copies, barriers)
 // ---------- A lost device (VK_ERROR_DEVICE_LOST, the GPU hung or faulted): the run ends here, as the older engine's does (nvn_vk.c VDIE), with the last passes
@@ -822,6 +823,7 @@ void nr_pass_ts_begin(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_t cf, u
 }
 // (Scarlet Native X6 Pro: the open pass's vertices and indirect draws, from gr_vk.c before nr_pass_ts_end: a pass whose time follows its vertices is the geometry's
 //   cost, one whose time does not follow them is the pixels')
+int nr_passgpu_on(void) { return passgpu_on(); }
 void nr_pass_ts_verts(uint64_t verts, uint32_t ind) {
     nr_sub *s = g_nr_sub; if (!s || !s->pq || !s->pq_open || s->npq >= 256) return;
     s->pl[s->npq].kv = (uint32_t)(verts / 1000 < 0xffffffffu ? verts / 1000 : 0xffffffffu); s->pl[s->npq].ind = ind;

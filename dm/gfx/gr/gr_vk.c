@@ -524,6 +524,31 @@ void gr_vk_want_full(void) { if (gnarrow_on()) g_gbar = 1; }   // (after gr_vk_n
 static void dc_forget(void);   // (the draw state cache, below gr_vk_draw)
 static uint64_t g_gr_draws, g_pass_draws0, g_gr_verts, g_pass_verts0, g_gr_ind, g_pass_ind0;   // (Scarlet Native X6 Pro: vertices and indirect draws per pass, nr_pass_ts_verts)
    // (draws recorded, for the pass timings' counts)
+// Scarlet Native X6 Pro: the heaviest pass's vertices by vertex shader (DM_NR_PASSGPU on): every ~10 s the pass with the most vertices, its 8 shaders with the most,
+//   each with its draws, vertices, the most instances of one draw, its primitive and whether it tessellates. Which shaders a cliff's 1-2 million vertices are
+//   (terrain, rocks, grass) decides what can be cut
+typedef struct { const char *vs, *fs; uint64_t v; uint32_t n, inst, prim; uint8_t tess, geom; } pk_ent;
+static pk_ent g_pk[48], g_pkb[48]; static int g_npk, g_npkb; static uint64_t g_pkb_v, g_pk_t0; static uint32_t g_pkb_w, g_pkb_h, g_pkb_df; static const nr_prog *t_pk_pr; static uint64_t t_pk_v0; static uint32_t t_pk_inst, t_pk_prim;
+static int pkcmp(const void *a, const void *b) { uint64_t x = ((const pk_ent *)a)->v, y = ((const pk_ent *)b)->v; return x < y ? 1 : x > y ? -1 : 0; }
+static void pk_draw_end(void) {
+    const nr_prog *pr = t_pk_pr; t_pk_pr = NULL; if (!pr || !pr->sh[0]) return;
+    uint64_t dv = g_gr_verts - t_pk_v0; const char *vs = pr->sh[0]->hex; int i = 0;
+    while (i < g_npk && g_pk[i].vs != vs) i++;
+    if (i == g_npk) { if (g_npk == 48) return; g_npk++; g_pk[i] = (pk_ent){ vs, pr->sh[1] ? pr->sh[1]->hex : NULL, 0, 0, 0, t_pk_prim, (uint8_t)(pr->sh[3] || pr->sh[4]), (uint8_t)(pr->sh[2] != NULL) }; }
+    g_pk[i].v += dv; g_pk[i].n++; if (t_pk_inst > g_pk[i].inst) g_pk[i].inst = t_pk_inst;
+}
+static void pk_pass_end(uint64_t verts, uint32_t w, uint32_t h, uint32_t df) {
+    if (!nr_passgpu_on || !nr_passgpu_on()) { g_npk = 0; return; }
+    if (verts > g_pkb_v) { g_pkb_v = verts; memcpy(g_pkb, g_pk, sizeof g_pk); g_npkb = g_npk; g_pkb_w = w; g_pkb_h = h; g_pkb_df = df; }
+    g_npk = 0;
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t now = (uint64_t)ts.tv_sec;
+    if (!g_pk_t0) g_pk_t0 = now; if (now - g_pk_t0 < 10 || !g_pkb_v) return;
+    qsort(g_pkb, (size_t)g_npkb, sizeof *g_pkb, pkcmp);
+    NLOG("[x6] heaviest pass in 10 s: %ux%u depth %u, %.0fk vertices; by vertex shader:", g_pkb_w, g_pkb_h, g_pkb_df, g_pkb_v / 1000.0);
+    for (int i = 0; i < g_npkb && i < 8; i++) NLOG("[x6]    vs %s fs %s: %.0fk vertices in %u draws (up to %u instances), prim %u%s%s", g_pkb[i].vs, g_pkb[i].fs ? g_pkb[i].fs : "-", g_pkb[i].v / 1000.0,
+                                                    g_pkb[i].n, g_pkb[i].inst, g_pkb[i].prim, g_pkb[i].tess ? ", TESSELLATED" : "", g_pkb[i].geom ? ", geometry shader" : "");
+    g_pkb_v = 0; g_npkb = 0; g_pk_t0 = now;
+}
 static int pass_begin_(const p_set_rt *rt, const p_clear_color *clears, int nclear, const p_clear_ds *cds);
 int gr_vk_pass_begin(const p_set_rt *rt, const p_clear_color *clears, int nclear, const p_clear_ds *cds) { int r = pass_begin_(rt, clears, nclear, cds); memset(&NX, 0, sizeof NX); return r; }   // (the op hint is for this begin only)
 static int half_drop_ds(void);   // (DM_GR_HALF, below)
@@ -658,7 +683,7 @@ void gr_vk_pass_end(void) { if (!P.open) return; dc_forget();
         else { for (int i = 0; i < DP.nsec; i++) p_vkCmdExecuteCommands(PRI(), 1, &DP.sec[i]->cb); }
         DP.nsec = 0; if (!ok) goto ended; }
     if (P.rp) nr_rp_end(PRI()); else nrv.vkCmdEndRendering(PRI());
-    ended: nr_pass_ts_verts(g_gr_verts - g_pass_verts0, (uint32_t)(g_gr_ind - g_pass_ind0)); nr_pass_ts_end(PRI(), (uint32_t)(g_gr_draws - g_pass_draws0)); nr_report_flush(PRI());   // (nr_report_flush: the timestamps of the counter reports recorded in it)
+    ended: pk_pass_end(g_gr_verts - g_pass_verts0, P.w, P.h, P.dfmt); nr_pass_ts_verts(g_gr_verts - g_pass_verts0, (uint32_t)(g_gr_ind - g_pass_ind0)); nr_pass_ts_end(PRI(), (uint32_t)(g_gr_draws - g_pass_draws0)); nr_report_flush(PRI());   // (nr_report_flush: the timestamps of the counter reports recorded in it)
     if (gnarrow_on() && !P.stw) { g_gbar = 2; for (int k = 0; k < 9; k++) if (P.ax[k]) P.ax[k]->att_gen = g_gfull; } else gbar_full(PRI());
     fw_flush(PRI());   // (DM_GR_CBFWD: the copies taken while it was open)
     P.open = 0;
@@ -1345,6 +1370,7 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
     g_ndraw++;
     { static int mp = -1; if (mp < 0) mp = getenv("DM_GR_MAPS") != NULL;   // (inside a long submission too: a load's ran out of mappings between submissions' samples)
       if (mp && !(g_ndraw % 1000)) { extern int gr_maps_report(int) __attribute__((weak)); int t = gr_maps_report ? gr_maps_report(3000) : 0; if (t > 30000) NLOG("[gr]   (at draw %llu, %d descriptor sets in this secondary)", (unsigned long long)g_ndraw, c->nsets); } }
+    t_pk_pr = pr; t_pk_v0 = g_gr_verts; t_pk_inst = dw ? dw->instances : di->instances; t_pk_prim = (uint32_t)(dw ? dw->prim : di->prim);   // (pk_draw_end)
     gr_ring_ent *re = &g_ring[g_ringi++ & 31];
     { uint32_t ab = 0; int na = 0; for (int l = 0; l < 32; l++) if (k.attr[l].used) { na++; if (k.attr[l].bind < 32) ab |= 1u << k.attr[l].bind; }
       *re = (gr_ring_ent){ .n = g_ndraw, .vs = pr->sh[0]->hex, .fs = pr->sh[1] ? pr->sh[1]->hex : NULL, .prim = dw ? dw->prim : di->prim, .count = dw ? dw->count : di->count,
@@ -1426,7 +1452,7 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
             else { if (!nr_ind_fit(al, 1, 20, 20)) GRET0; nrv.vkCmdDrawIndexedIndirect(cb, ab, ao, 1, 20); } g_gr_ind++; }
         else { nrv.vkCmdDrawIndexed(cb, count, inst, 0, di->base_vertex, (uint32_t)di->base_instance); g_gr_verts += (uint64_t)count * inst; }
     }
-    gr_vk_ds_wrote(S); g_gr_draws++;
+    gr_vk_ds_wrote(S); g_gr_draws++; pk_draw_end();
     return 1;
 }
 void gr_vk_clear(gr_vk_cb *c, const gr_draw_state *S, const p_clear_color *cc, const p_clear_ds *cd) {
