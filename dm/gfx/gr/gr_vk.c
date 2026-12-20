@@ -1476,16 +1476,25 @@ void gr_vk_clear(gr_vk_cb *c, const gr_draw_state *S, const p_clear_color *cc, c
 
 // ---------- Outside passes (nr_exec.c's, on the frame's primary) ----------
 static gr_vk_cb g_prim_owner;   // (one-off memory for work recorded straight into the primary: freed with the frame)
+// Scarlet Native X6 Pro: the work between passes timed as entries of the per-pass report (DM_NR_PASSGPU on; nr_core.c nr_op_ts_begin): 1 compute dispatch, 2 buffer copy,
+//   3 buffer update, 4 buffer <-> texture copy, 5 texture copy, 6 texture clear, 7 vertex capture. Every report showed 3.5-5.7 ms of such work before one 64x64 pass
+static int x6_op_begin(uint32_t kind, uint32_t tag, uint32_t groups) {
+    if (P.open || !PRI() || !nr_passgpu_on || !nr_passgpu_on()) return 0;
+    nr_op_ts_begin(PRI(), kind, tag, groups); return 1;
+}
+static void x6_op_end(int on) { if (on && PRI()) nr_pass_ts_end(PRI(), 0); }
 void gr_vk_dispatch(const gr_draw_state *S, const gr_bindings *B, const p_dispatch *d) {
     const prog_t *cp = S->bst[5]; if (!cp || !PRI()) return;
     const prog_t *only[6] = { NULL, NULL, NULL, NULL, NULL, cp };
     nr_prog *pr = nr_prog_get(only); if (!pr || !pr->sh[5]) return;
     VkPipeline p = nr_cpso_get(pr); if (!p) return;
+    int x6o = x6_op_begin(1, (uint32_t)strtoul((char[9]){ pr->sh[5]->hex[0], pr->sh[5]->hex[1], pr->sh[5]->hex[2], pr->sh[5]->hex[3], pr->sh[5]->hex[4], pr->sh[5]->hex[5], pr->sh[5]->hex[6], pr->sh[5]->hex[7], 0 }, NULL, 16),
+                          d->ind ? 0 : (uint32_t)(d->x * d->y * d->z));
     VkCommandBuffer cb = PRI(); nr_barrier_all(cb);
     g_dispatch_dim[0] = (uint32_t)d->x; g_dispatch_dim[1] = (uint32_t)d->y; g_dispatch_dim[2] = (uint32_t)d->z;
     nrv.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, p);
     VkDescriptorSet set = pr->push ? VK_NULL_HANDLE : nr_desc_alloc(pr->dsl); if (!set && !pr->push) return;   // (the primary's own sets: per submission, as the native renderer's)
-    gr_vk_cb *tmp = calloc(1, sizeof *tmp); if (!tmp) return;
+    gr_vk_cb *tmp = calloc(1, sizeof *tmp); if (!tmp) { x6_op_end(x6o); return; }
     g_ncb_ = 0; WG.n = 0; gr_sup(tmp, B, pr, 1); stage_writes(tmp, B, pr->sh[5], 5, set); g_gsup_b = VK_NULL_HANDLE;
     if (g_ncb_) nr_barrier_all(cb);   // (the copies in before the dispatch reads them)
     gr_vk_secondary_free(tmp);   // (its scratch memory goes once this submission is done)
@@ -1495,6 +1504,7 @@ void gr_vk_dispatch(const gr_draw_state *S, const gr_bindings *B, const p_dispat
     nr_barrier_all(cb);
     for (int i = 0; i < g_ncb_; i++) if (g_cb_[i].back) { VkBufferCopy cp = { g_cb_[i].ao, g_cb_[i].po, g_cb_[i].n }; nrv.vkCmdCopyBuffer(cb, g_cb_[i].ab, g_cb_[i].pb, 1, &cp); }
     if (g_ncb_) { nr_barrier_all(cb); g_ncb_ = 0; }
+    x6_op_end(x6o);
     (void)g_prim_owner;
 }
 // The compute route (nr_tfc.c, as nr_exec.c tfc_capture): the capture as one dispatch of the vertex shader's compute variant on the primary, outside any pass (gr_exec.c
@@ -1587,8 +1597,10 @@ void gr_vk_tf_draw(gr_draw_state *S, const gr_bindings *B, const p_draw *dw) {
 void gr_vk_copy_buffer(uint64_t dst, uint64_t src, uint64_t n) {
     VkBuffer sb, db; VkDeviceSize so, dO, sl, dl; if (!n || !PRI()) return;
     if (!nr_pool_buf(src, &sb, &so, &sl) || !nr_pool_buf(dst, &db, &dO, &dl)) { memmove((void *)(uintptr_t)dst, (const void *)(uintptr_t)src, n); return; }
+    int x6o = x6_op_begin(2, 0, (uint32_t)(n >> 10));
     VkCommandBuffer cb = PRI(); nr_barrier_all(cb);
     VkBufferCopy c = { so, dO, n }; nrv.vkCmdCopyBuffer(cb, sb, db, 1, &c); nr_barrier_all(cb);
+    x6_op_end(x6o);
 }
 void gr_vk_update_buffer(uint64_t dst, uint64_t n, const void *data) {
     VkBuffer db; VkDeviceSize dO, dl; if (!n || !PRI()) return;
@@ -1603,14 +1615,16 @@ void gr_vk_update_buffer(uint64_t dst, uint64_t n, const void *data) {
 //   (read / overwritten, SGSR's) are the records' exactly. Before, gr had copies of them that knew none of that
 void gr_vk_copy_b2t(const p_copy_b2t *c, const p_copy_stride *row_s, const p_copy_stride *img_s, int to_buffer) {
     if (!PRI()) return;
+    int x6o = x6_op_begin(4, (uint32_t)to_buffer, 0);
     nr_exec_copy_b2t(c, row_s ? row_s->stride : 0, img_s ? img_s->stride : 0, to_buffer);
+    x6_op_end(x6o);
 }
-void gr_vk_copy_t2t(const p_copy_t2t *c) { if (PRI()) nr_exec_copy_t2t(c); }
+void gr_vk_copy_t2t(const p_copy_t2t *c) { if (PRI()) { int x6o = x6_op_begin(5, 0, 0); nr_exec_copy_t2t(c); x6_op_end(x6o); } }
 int gr_vk_dlss(const p_dlss *d) { extern int nr_exec_dlss(const p_dlss *); return PRI() ? nr_exec_dlss(d) : 0; }
 void gr_vk_clear_tex(const p_clear_tex *c) {
     static int lp2 = -1; if (lp2 < 0) lp2 = getenv("DM_NR_LOGPASS") != NULL;
     if (lp2) NLOG("clear texture %p fmt %#x %ux%u", c->tex ? (const void *)c->tex->mem : NULL, c->tex ? c->tex->d.format : 0, c->tex ? c->tex->d.width : 0, c->tex ? c->tex->d.height : 0);
-    if (PRI()) nr_exec_clear_tex(c);
+    if (PRI()) { int x6o = x6_op_begin(6, c->tex ? c->tex->d.format : 0, c->tex ? c->tex->d.width * c->tex->d.height : 0); nr_exec_clear_tex(c); x6_op_end(x6o); }
 }
 void gr_vk_barrier(uint32_t bits) { (void)bits; if (PRI()) nr_barrier_all(PRI()); }
 void gr_vk_timestamp(uint64_t addr) { nr_cpu_write_at_end((void *)(uintptr_t)addr, 2, 0); }   // (a counter report: 16 bytes, value 0 and the time, as nr_exec.c's)

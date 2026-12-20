@@ -689,7 +689,7 @@ static void fence_time_push(uint64_t frame) {
 // ---------- DM_NR_PASSGPU=1: each pass's GPU time, summed by its place in the submission; every 300 submissions the costliest passes ----------
 int nr_passgpu_on(void);   // (Scarlet Native X6 Pro: gr_vk.c pk_pass_end)
 static int passgpu_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_NR_PASSGPU"); v = e && strcmp(e, "0") && N.props.limits.timestampPeriod > 0; } return v; }
-static struct { double sum, gap, kv, ind; uint32_t n, w, h, cf, df, draws; } g_pt[256]; static int g_pt_subs;   // (gap: the GPU time between the pass before and this one: compute, copies, barriers)
+static struct { double sum, gap, kv, ind; uint32_t n, w, h, cf, df, draws; } g_pt[512]; static int g_pt_subs;   // (gap: the GPU time between the pass before and this one: compute, copies, barriers)
 // ---------- A lost device (VK_ERROR_DEVICE_LOST, the GPU hung or faulted): the run ends here, as the older engine's does (nvn_vk.c VDIE), with the last passes
 //   recorded in the log and "crashed" for the next start (android_main.c boot_state: the safe-start offers, the crash report). Carrying on with a lost device left
 //   a frozen or black game and nothing in the report (26 open reports, 11-24 .. 12-09). The last 32 passes begun are kept (a few stores each pass) ----------
@@ -814,9 +814,9 @@ static void guard_install(void) {
 void nr_pass_ts_begin(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_t cf, uint32_t df) {
     { uint32_t i = atomic_fetch_add(&g_crumb_n, 1) % 32; g_crumb[i].frame = g_nr_sub ? g_nr_sub->frame : 0; g_crumb[i].w = w; g_crumb[i].h = h; g_crumb[i].cf = cf; g_crumb[i].df = df; }
     nr_sub *s = g_nr_sub; if (!s || !passgpu_on()) return;
-    if (!s->pq) { VkQueryPoolCreateInfo qi = { .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 512 }; if (nrv.vkCreateQueryPool(N.dev, &qi, NULL, &s->pq)) return; }
-    if (s->npq == 0) nrv.vkCmdResetQueryPool(cb, s->pq, 0, 512);
-    if (s->npq >= 256) return;
+    if (!s->pq) { VkQueryPoolCreateInfo qi = { .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 1024 }; if (nrv.vkCreateQueryPool(N.dev, &qi, NULL, &s->pq)) return; }
+    if (s->npq == 0) nrv.vkCmdResetQueryPool(cb, s->pq, 0, 1024);
+    if (s->npq >= 512) return;
     s->pl[s->npq].w = w; s->pl[s->npq].h = h; s->pl[s->npq].cf = cf; s->pl[s->npq].df = df; s->pl[s->npq].kv = 0; s->pl[s->npq].ind = 0;
     // (BOTTOM_OF_PIPE at both ends, the GPU done with everything before: a TOP_OF_PIPE stamp can be written while earlier work still runs)
     nrv.vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s->pq, (uint32_t)s->npq * 2); s->pq_open = 1;
@@ -825,11 +825,14 @@ void nr_pass_ts_begin(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_t cf, u
 //   cost, one whose time does not follow them is the pixels')
 int nr_passgpu_on(void) { return passgpu_on(); }
 void nr_pass_ts_verts(uint64_t verts, uint32_t ind) {
-    nr_sub *s = g_nr_sub; if (!s || !s->pq || !s->pq_open || s->npq >= 256) return;
+    nr_sub *s = g_nr_sub; if (!s || !s->pq || !s->pq_open || s->npq >= 512) return;
     s->pl[s->npq].kv = (uint32_t)(verts / 1000 < 0xffffffffu ? verts / 1000 : 0xffffffffu); s->pl[s->npq].ind = ind;
 }
+// (Scarlet Native X6 Pro: the work between passes timed as its own entries, w = 0 and h its kind (gr_vk.c x6_op_begin): a compute dispatch with its shader's
+//   first 8 hex digits and its groups, a copy or a clear, so the report says what the ms "between" passes are)
+void nr_op_ts_begin(VkCommandBuffer cb, uint32_t kind, uint32_t tag, uint32_t groups) { nr_pass_ts_begin(cb, 0, kind, groups, tag); }
 void nr_pass_ts_end(VkCommandBuffer cb, uint32_t draws) {
-    nr_sub *s = g_nr_sub; if (!s || !s->pq || !s->pq_open || s->npq >= 256) return;
+    nr_sub *s = g_nr_sub; if (!s || !s->pq || !s->pq_open || s->npq >= 512) return;
     nrv.vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s->pq, (uint32_t)s->npq * 2 + 1); s->pl[s->npq].draws = draws; s->npq++; s->pq_open = 0;
 }
 static int ptcmp(const void *a, const void *b) { double x = g_pt[*(const int *)a].sum + g_pt[*(const int *)a].gap, y = g_pt[*(const int *)b].sum + g_pt[*(const int *)b].gap; return x < y ? 1 : x > y ? -1 : 0; }
@@ -896,18 +899,20 @@ static void x6_diag(double in, double gap, int passes) {
 }
 static void pass_time(nr_sub *s) {
     if (!s->pq || !s->npq) return;
-    uint64_t t[512]; int n = s->npq; s->npq = 0;
+    uint64_t t[1024]; int n = s->npq; s->npq = 0;
     if (nrv.vkGetQueryPoolResults(N.dev, s->pq, 0, (uint32_t)n * 2, sizeof t, t, 8, VK_QUERY_RESULT_64_BIT)) return;
     if (passgpu_shape()) { pass_shape(s, t, n); return; }
     for (int i = 0; i < n; i++) { double ms = (double)(t[2 * i + 1] - t[2 * i]) * N.props.limits.timestampPeriod / 1e6; if (ms < 0 || ms > 1000) continue;
         if (i && t[2 * i] >= t[2 * i - 1]) { double gp = (double)(t[2 * i] - t[2 * i - 1]) * N.props.limits.timestampPeriod / 1e6; if (gp < 1000) g_pt[i].gap += gp; }
         g_pt[i].sum += ms; g_pt[i].n++; g_pt[i].w = s->pl[i].w; g_pt[i].h = s->pl[i].h; g_pt[i].cf = s->pl[i].cf; g_pt[i].df = s->pl[i].df; g_pt[i].draws = s->pl[i].draws; g_pt[i].kv += s->pl[i].kv; g_pt[i].ind += s->pl[i].ind; }
     if (++g_pt_subs < 300) return;
-    int idx[256], m = 0; double all = 0, gaps = 0; for (int i = 0; i < 256; i++) if (g_pt[i].n) { idx[m++] = i; all += g_pt[i].sum / g_pt_subs; gaps += g_pt[i].gap / g_pt_subs; }
+    int idx[512], m = 0; double all = 0, gaps = 0; for (int i = 0; i < 512; i++) if (g_pt[i].n) { idx[m++] = i; all += g_pt[i].sum / g_pt_subs; gaps += g_pt[i].gap / g_pt_subs; }
     qsort(idx, (size_t)m, sizeof *idx, ptcmp);
     // (Scarlet Native X6 Pro: the time between passes too, where the GPU runs compute, copies and full barriers: on the Mali it was ~17 ms of a 45 ms frame unseen)
     NLOG("pass GPU times over %d submissions: %d passes, %.2f ms a submission in passes, %.2f ms between them (compute, copies, barriers); the costliest (in the pass + before it):", g_pt_subs, m, all, gaps);
-    for (int k = 0; k < m && k < 16; k++) { int i = idx[k];
+    for (int k = 0; k < m && k < 20; k++) { int i = idx[k];
+        if (!g_pt[i].w) { static const char *const K[] = { "?", "compute dispatch", "buffer copy", "buffer update", "buffer <-> texture copy", "texture copy", "texture clear", "vertex capture" };
+            NLOG("   op   %3d: %.2f ms + %.2f ms before (%s%s%08x, %u groups)", i, g_pt[i].sum / g_pt_subs, g_pt[i].gap / g_pt_subs, K[g_pt[i].h < 8 ? g_pt[i].h : 0], g_pt[i].h == 1 ? ", shader " : ", ", g_pt[i].df, g_pt[i].cf); continue; }
         NLOG("   pass %3d: %.2f ms + %.2f ms before (%ux%u colour %u depth %u, %u draws, %.0fk vertices%s)", i, g_pt[i].sum / g_pt_subs, g_pt[i].gap / g_pt_subs, g_pt[i].w, g_pt[i].h, g_pt[i].cf, g_pt[i].df, g_pt[i].draws,
              g_pt[i].n ? g_pt[i].kv / g_pt[i].n : 0.0, g_pt[i].ind > 0 ? ", plus indirect draws (not counted)" : ""); }
     x6_diag(all, gaps, m);

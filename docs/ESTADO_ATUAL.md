@@ -146,6 +146,13 @@
 - **build-16, "Jogo adiantado à GPU" (DM_NVN_SYNC_LAG=1) no X6 Pro: REPROVADO.** Muitos defeitos gráficos (relato do usuário) e quadro **pior**: p50 de 43 → 94 ms, com "NVN submit+present" de 21–44 ms.
   - A opção saiu do menu (fica para o próximo build). Não ligar no MT6897.
 
+- **Mudança de foco (pergunta do usuário): por que quase tudo fica em 21–23 fps.** O jogo apresenta com intervalo 2 numa base de 60 Hz, então cada quadro sai em 33,3 ms ou 50 ms, sem meio-termo.
+  - De frente para o mar a GPU cabe (~32 ms) e dá 30 fps. Na maioria das cenas ela passa **3 a 7 ms** do limite (~36–40 ms), e o quadro cai para 50 ms.
+  - **Alvo: tirar ~5 ms do trabalho comum a todas as cenas.** Candidato nº 1: o bloco fixo de 3,5–5,7 ms entre passes, sempre antes do passe 64x64 formato 76, presente em todos os relatórios.
+  - Alternativa estudada para depois: apresentar em 120 Hz (38 ms → 41,7 ms em vez de 50).
+- **build-17:** o relatório de passes também mede o trabalho entre passes, como entradas `op` (`gr_vk.c` x6_op_begin, `nr_core.c` nr_op_ts_begin): dispatch de compute (8 dígitos do shader e grupos), cópia de buffer, buffer↔textura, cópia de textura, limpeza de textura.
+  - Até 512 entradas por submissão (eram 256); a lista do relatório mostra os 20 mais caros.
+
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
 - **A:** Avançado → Texturas → **Comprimidas** (DM_VK_BC_TRANSCODE=on). Ver se fecha ao iniciar ou tem textura errada.

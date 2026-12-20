@@ -141,7 +141,7 @@ typedef struct {
     nr_chunk *arena;
     VkDescriptorPool dp[64]; int ndp, dpi;
     VkCommandBuffer cb0, pre0, spare[64]; int nspare, spi;   // split submissions (nr_sub_split): the first pair, and further command buffers from the same pool
-    VkQueryPool pq; int npq, pq_open; struct { uint32_t w, h, cf, df, draws, kv, ind; } pl[256];   // DM_NR_PASSGPU: a timestamp pair around each pass, and what the pass was
+    VkQueryPool pq; int npq, pq_open; struct { uint32_t w, h, cf, df, draws, kv, ind; } pl[512];   // DM_NR_PASSGPU: a timestamp pair around each pass, and what the pass was
     VkQueryPool rq; int nrq, rq_pend;   // counter reports' GPU timestamps (nr_report_counter): one per report, the last query ends the submission
     VkQueryPool qp; int qon, nq; uint64_t frame;   // GPU time: a timestamp pair around each part of the submission (nr_sub_split), summed; the game's frame it belongs to   // GPU time: a timestamp at the start and the end of the submission (DM_NR_GPUTIME, on by default)
     nr_cpu_write *cw; int ncw, capcw;   // event writes done by the CPU once the GPU has passed this submission (add mode, memory outside pools)
@@ -168,6 +168,7 @@ void nr_pass_ts_begin(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_t cf, u
 void nr_pass_ts_verts(uint64_t verts, uint32_t ind);
 __attribute__((weak)) int nr_passgpu_on(void);   // (Scarlet Native X6 Pro: DM_NR_PASSGPU on)   // (Scarlet Native X6 Pro: before nr_pass_ts_end, gr_vk.c)
 void nr_pass_ts_end(VkCommandBuffer cb, uint32_t draws);
+void nr_op_ts_begin(VkCommandBuffer cb, uint32_t kind, uint32_t tag, uint32_t groups);   // (Scarlet Native X6 Pro: work between passes, nr_pass_ts_end after it)
 void nr_exec_frame_end(void);       // nr_present: the frame's passes are numbered from 0 again   // what is recorded so far goes to the GPU now (no fence): the GPU starts while the rest of the submission is translated
 void nr_exec_copy_b2t(const p_copy_b2t *c, int64_t row, int64_t img, int to_buffer);   // the game renderer's copies and texture clears through nr_exec.c's own (gr_vk.c)
 void nr_exec_copy_t2t(const p_copy_t2t *c);
