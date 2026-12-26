@@ -258,6 +258,8 @@ public final class SetupActivity extends Activity {
             text(c1, T.t(this, "Or use the game from the %s app already on this phone (no dump or keys needed):", gameName()), 13, 0xFFA9AFBA, false);
             pill(hrow(c1), T.t(this, "Set up from the installed app"), acc, GameMenu.ON_BRAND, v -> startSetupFromApp()); }
         clear = pill(r1, T.t(this, "Clear"), 0xFF2A2E37, 0xFFC4C9D2, v -> clearGames());
+        // Scarlet Native X6 Pro: the game files found by the app itself on the phone's storage, for a picker that does not list a file (HyperOS left a .nup out)
+        pill(hrow(c1), "Procurar no celular (.nup, .nsp, .xci)", 0xFF2A2E37, 0xFFC4C9D2, v -> findGames());
         LinearLayout c2 = card(stepsBox, "2", T.t(this, "Your keys"), acc);
         text(c2, T.t(this, "prod.keys from your own Switch (and title.keys if your dump needs it)."), 13, 0xFFA9AFBA, false);
         keysText = text(c2, "", 14, 0xFFF2F3F5, false); keysText.setPadding(0, px(8), 0, px(8));
@@ -586,6 +588,54 @@ public final class SetupActivity extends Activity {
         if (!imports.isEmpty()) {
             importGames(imports);
         }
+    }
+    // Scarlet Native X6 Pro: game files found on the phone's storage by the app itself (all-files access), not through Android's file picker: on HyperOS the picker
+    //   listed the update (.nsp) but not the .nup of the same game, so a set-up game could not be set up again. Every folder of the shared storage and of a memory
+    //   card, without Android/ (other apps' folders) and hidden folders, up to 8 levels deep; files over 1 MB. Chosen ones go in as files read in place, as the picker's
+    private void findGames() {
+        if (running) { status.setText(T.t(this, "Please wait for the current setup or file copy to finish.")); return; }
+        if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
+            status.setText("Para procurar, permita o acesso a todos os arquivos e toque em Procurar de novo.");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (RuntimeException e) { }
+            return; }
+        status.setText("Procurando arquivos do jogo no celular…");
+        new Thread(() -> {
+            List<File> found = new ArrayList<>(); Set<String> roots = new java.util.LinkedHashSet<>();
+            roots.add(Environment.getExternalStorageDirectory().getPath());
+            File[] vols = new File("/storage").listFiles();
+            if (vols != null) for (File v : vols) if (v.isDirectory() && !v.getName().equals("emulated") && !v.getName().equals("self")) roots.add(v.getPath());
+            for (String r : roots) scanGames(new File(r), 0, found);
+            runOnUiThread(() -> showFound(found));
+        }).start();
+    }
+    private void scanGames(File dir, int depth, List<File> out) {
+        if (depth > 8 || out.size() >= 200) return;
+        File[] fs = dir.listFiles(); if (fs == null) return;
+        for (File f : fs) {
+            String n = f.getName(), l = n.toLowerCase(java.util.Locale.ROOT);
+            if (n.startsWith(".")) continue;
+            if (f.isDirectory()) { if (!(depth == 0 && n.equals("Android"))) scanGames(f, depth + 1, out); }
+            else if ((l.endsWith(".nup") || l.endsWith(".nsp") || l.endsWith(".xci")) && f.length() > (1L << 20) && f.canRead()) out.add(f);
+        }
+    }
+    private void showFound(List<File> found) {
+        if (found.isEmpty()) { status.setText("Nenhum arquivo .nup, .nsp ou .xci encontrado no armazenamento do celular (a pasta Android/ não é lida)."); return; }
+        status.setText("");
+        String[] items = new String[found.size()]; boolean[] on = new boolean[found.size()];
+        for (int i = 0; i < items.length; i++) { File f = found.get(i);
+            items[i] = f.getName() + "\n" + (f.length() >> 20) + " MB · " + f.getParent(); on[i] = games.contains(f.getPath()); }
+        new android.app.AlertDialog.Builder(this).setTitle("Arquivos do jogo encontrados")
+            .setMultiChoiceItems(items, on, (d, i, c) -> on[i] = c)
+            .setPositiveButton("Usar os marcados", (d, w) -> {
+                if (remembered) { games.clear(); remembered = false; }
+                List<String> problems = new ArrayList<>();
+                for (int i = 0; i < on.length; i++) { if (!on[i]) continue; File f = found.get(i);
+                    String why = gameFileProblem(Uri.fromFile(f), f.getName()); if (why != null) { problems.add(why); continue; }
+                    if (!games.contains(f.getPath())) games.add(f.getPath()); }
+                refresh();
+                if (!problems.isEmpty()) status.setText(String.join("\n", problems));
+                else { String why = mixedGames(); status.setText(why != null ? why : ""); } })
+            .setNegativeButton("Cancelar", null).show();
     }
     // a key file, by its contents: prod.keys names its keys (header_key, master_key_00, ...); title.keys is lines of title ID = title key. null, or why not
     private String installKeys(Uri u, String name) {

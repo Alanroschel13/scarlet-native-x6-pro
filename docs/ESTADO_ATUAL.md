@@ -246,6 +246,9 @@
 - **build-28, reteste do SYNC_LAG=1 (rep33), com o NaN corrigido: REPROVADO de vez.** Gráficos piscando e personagem incompleto (relato do usuário): defeitos reais do adiantamento, não o NaN. O jogo reescreve buffers que a GPU ainda está lendo.
   - Desempenho: o quadro fica praticamente igual à GPU (p50 34–45 ms, com a GPU em 34–46), sem fila no submit. Mesmo com jogo e GPU sobrepostos, a GPU sozinha leva 35–45 ms nessa área.
   - Conclusão para a área do inicial: chegar a 30 fps estáveis exige as duas coisas, menos trabalho de GPU (a escala 75 % tira ~7 ms) **e** sobreposição segura (espera seletiva, que precisaria saber quais buffers o jogo reescreve). É trabalho grande, sem garantia.
+- **Reimportar o jogo:** o seletor de arquivos do HyperOS mostra a atualização (.nsp), mas não o .nup do usuário. O código que reconhece .nup (gameFileProblem, isNup, nup_read.py) e o seletor (`*/*`) estão iguais ao original.
+  - O "Configurar de novo" só lembra arquivos lidos no lugar; o .nup tinha sido copiado para o app e apagado depois do setup.
+  - **build-29:** botão "Procurar no celular (.nup, .nsp, .xci)" na tela inicial. O app varre o armazenamento compartilhado e os cartões (sem Android/ nem pastas ocultas, até 8 níveis) e lista os arquivos para marcar, sem passar pelo seletor.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
