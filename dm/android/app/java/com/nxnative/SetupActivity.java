@@ -548,7 +548,8 @@ public final class SetupActivity extends Activity {
     // all-files access, asked for once a screen: back from Android's settings the picker opens by itself; refused, the files chosen are copied into the app instead
     private boolean askedAccess, pickAfterAccess;
     @Override protected void onResume() {
-        super.onResume(); inFront = true;
+        super.onResume(); inFront = true; sFront = this;
+        if (sFound != null) { List<File> f = sFound; sFound = null; showFound(f); }
         if (pickAfterAccess) { pickAfterAccess = false; pick(PICK_GAME, true); }
     }
     private void pick(int what, boolean multi) {
@@ -605,9 +606,13 @@ public final class SetupActivity extends Activity {
             File[] vols = new File("/storage").listFiles();
             if (vols != null) for (File v : vols) if (v.isDirectory() && !v.getName().equals("emulated") && !v.getName().equals("self")) roots.add(v.getPath());
             for (String r : roots) scanGames(new File(r), 0, found);
-            runOnUiThread(() -> showFound(found));
+            // (build-32: shown on the screen in front now, not the one that asked: build-31 closed the app showing it on a screen Android had replaced meanwhile,
+            //   BadTokenException in showFound; with no screen in front, kept for the next onResume)
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                SetupActivity cur = sFront; if (cur != null && !cur.isFinishing() && !cur.isDestroyed()) cur.showFound(found); else sFound = found; });
         }).start();
     }
+    private static SetupActivity sFront; private static List<File> sFound;
     private void scanGames(File dir, int depth, List<File> out) {
         if (depth > 8 || out.size() >= 200) return;
         File[] fs = dir.listFiles(); if (fs == null) return;
@@ -619,6 +624,7 @@ public final class SetupActivity extends Activity {
         }
     }
     private void showFound(List<File> found) {
+        if (isFinishing() || isDestroyed()) { sFound = found; return; }
         if (found.isEmpty()) { status.setText("Nenhum arquivo .nup, .nsp ou .xci encontrado no armazenamento do celular (a pasta Android/ não é lida)."); return; }
         status.setText("");
         String[] items = new String[found.size()]; boolean[] on = new boolean[found.size()];
@@ -1025,7 +1031,7 @@ public final class SetupActivity extends Activity {
     // Setup or a shader update finished or failed while the player was in another app: a notification says so (before, only the silent "Running" one went away, and
     //   the screen said to close and reopen the app to see). Android 13+: the permission is asked for when such a run starts
     private boolean inFront;
-    @Override protected void onPause() { inFront = false; super.onPause(); }
+    @Override protected void onPause() { inFront = false; if (sFront == this) sFront = null; super.onPause(); }
     private void askNotify() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             try { requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 41); } catch (RuntimeException e) { }

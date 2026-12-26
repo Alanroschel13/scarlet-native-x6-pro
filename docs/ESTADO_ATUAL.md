@@ -249,6 +249,8 @@
 - **Reimportar o jogo:** o seletor de arquivos do HyperOS mostra a atualização (.nsp), mas não o .nup do usuário. O código que reconhece .nup (gameFileProblem, isNup, nup_read.py) e o seletor (`*/*`) estão iguais ao original.
   - O "Configurar de novo" só lembra arquivos lidos no lugar; o .nup tinha sido copiado para o app e apagado depois do setup.
   - **build-30:** botão "Procurar no celular (.nup, .nsp, .xci)" na tela inicial. O app varre o armazenamento compartilhado e os cartões (sem Android/ nem pastas ocultas, até 8 níveis) e lista os arquivos para marcar, sem passar pelo seletor.
+  - **build-31:** o botão fechava o app (rep34: BadTokenException em showFound). A busca terminava depois que o Android tinha trocado a tela, e a lista era aberta na tela antiga.
+  - **build-32:** a lista abre na tela que está na frente; sem tela na frente, fica guardada e abre no próximo onResume.
 
 ## Pendente (o usuário vai mandar)
 Dois testes (no build-6 ou no build-7, que já escreve o diagnóstico), um de cada vez, em Equilibrado, no mesmo lugar fora de casa:
